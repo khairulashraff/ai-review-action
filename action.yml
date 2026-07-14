@@ -4,8 +4,8 @@ author: "Khairul Ashraff"
 
 inputs:
   open_router_key:
-    description: "OpenRouter API key."
-    required: true
+    description: "OpenRouter API key. When empty (e.g. a fork PR where secrets are withheld) the review is skipped."
+    required: false
   model_id:
     description: "OpenRouter model id to run the review with."
     required: false
@@ -14,6 +14,12 @@ inputs:
     description: "Maximum agent tool-call iterations per review."
     required: false
     default: "50"
+  prompt:
+    description: "Inline review instructions that replace the built-in template. Overridden by prompt_file."
+    required: false
+  prompt_file:
+    description: "Path (within the checked-out repo) to a file of review instructions that replaces the built-in template. Takes precedence over prompt."
+    required: false
   pr_number:
     description: "Pull request number to review. Defaults to the number resolved from the triggering event."
     required: false
@@ -23,5 +29,5 @@ inputs:
     default: ${{ github.token }}
 
 runs:
-  using: "node20"
+  using: "node24"
   main: "dist/index.js"

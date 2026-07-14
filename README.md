@@ -29,9 +29,11 @@ A full example is in [`examples/pr-review.yml`](examples/pr-review.yml).
 
 | Input             | Required | Default                 | Description                                                            |
 | ----------------- | -------- | ----------------------- | ---------------------------------------------------------------------- |
-| `open_router_key` | yes      | —                       | OpenRouter API key (store as a repo secret).                           |
+| `open_router_key` | no       | —                       | OpenRouter API key (store as a repo secret). When empty (e.g. a fork PR) the review is skipped. |
 | `model_id`        | no       | `z-ai/glm-5.2`          | Any OpenRouter model id.                                               |
 | `max_iterations`  | no       | `50`                    | Max agent tool-call iterations.                                        |
+| `prompt`          | no       | built-in template       | Inline review instructions that replace the built-in template.         |
+| `prompt_file`     | no       | built-in template       | Path (in the checkout) to review instructions. Takes precedence over `prompt`. |
 | `pr_number`       | no       | resolved from the event | Pull request number; defaults to the number from the triggering event. |
 | `github_token`    | no       | `${{ github.token }}`   | Token used to read the PR and post the comment.                        |
 

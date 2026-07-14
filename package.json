@@ -6,7 +6,7 @@
   "description": "Agentic PR review GitHub Action powered by OpenRouter",
   "license": "MIT",
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=cjs --loader:.md=text --outfile=dist/index.js",
     "typecheck": "tsc --noEmit",
     "check-dist": "npm run build && git diff --exit-code --stat -- dist/"
   },

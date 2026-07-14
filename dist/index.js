@@ -4022,8 +4022,8 @@ var require_util2 = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise2 = new Promise((resolve2, reject) => {
-        res = resolve2;
+      const promise2 = new Promise((resolve3, reject) => {
+        res = resolve3;
         rej = reject;
       });
       return { promise: promise2, resolve: res, reject: rej };
@@ -5527,8 +5527,8 @@ Content-Type: ${value.type || "application/octet-stream"}\r
                 });
               }
             });
-            const busboyResolve = new Promise((resolve2, reject) => {
-              busboy.on("finish", resolve2);
+            const busboyResolve = new Promise((resolve3, reject) => {
+              busboy.on("finish", resolve3);
               busboy.on("error", (err) => reject(new TypeError(err)));
             });
             if (this.body !== null) for await (const chunk of consumeBody(this[kState].body)) busboy.write(chunk);
@@ -6062,9 +6062,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback) {
         if (callback === void 0) {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve3, reject) => {
             this.close((err, data) => {
-              return err ? reject(err) : resolve2(data);
+              return err ? reject(err) : resolve3(data);
             });
           });
         }
@@ -6102,12 +6102,12 @@ var require_dispatcher_base = __commonJS({
           err = null;
         }
         if (callback === void 0) {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve3, reject) => {
             this.destroy(err, (err2, data) => {
               return err2 ? (
                 /* istanbul ignore next: should never error */
                 reject(err2)
-              ) : resolve2(data);
+              ) : resolve3(data);
             });
           });
         }
@@ -7167,16 +7167,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       async [kClose]() {
-        return new Promise((resolve2) => {
+        return new Promise((resolve3) => {
           if (!this[kSize]) {
-            resolve2(null);
+            resolve3(null);
           } else {
-            this[kClosedResolve] = resolve2;
+            this[kClosedResolve] = resolve3;
           }
         });
       }
       async [kDestroy](err) {
-        return new Promise((resolve2) => {
+        return new Promise((resolve3) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i = 0; i < requests.length; i++) {
             const request2 = requests[i];
@@ -7187,7 +7187,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve2();
+            resolve3();
           };
           if (this[kHTTP2Session] != null) {
             util2.destroy(this[kHTTP2Session], err);
@@ -7767,7 +7767,7 @@ var require_client = __commonJS({
         });
       }
       try {
-        const socket = await new Promise((resolve2, reject) => {
+        const socket = await new Promise((resolve3, reject) => {
           client[kConnector]({
             host,
             hostname: hostname3,
@@ -7779,7 +7779,7 @@ var require_client = __commonJS({
             if (err) {
               reject(err);
             } else {
-              resolve2(socket2);
+              resolve3(socket2);
             }
           });
         });
@@ -8403,12 +8403,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve2, reject) => {
+      const waitForDrain = () => new Promise((resolve3, reject) => {
         assert2(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve2;
+          callback = resolve3;
         }
       });
       if (client[kHTTPConnVersion] === "h2") {
@@ -8753,8 +8753,8 @@ var require_pool_base = __commonJS({
         if (this[kQueue].isEmpty()) {
           return Promise.all(this[kClients].map((c) => c.close()));
         } else {
-          return new Promise((resolve2) => {
-            this[kClosedResolve] = resolve2;
+          return new Promise((resolve3) => {
+            this[kClosedResolve] = resolve3;
           });
         }
       }
@@ -9332,7 +9332,7 @@ var require_readable = __commonJS({
         if (this.closed) {
           return Promise.resolve(null);
         }
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           const signalListenerCleanup = signal ? util2.addAbortListener(signal, () => {
             this.destroy();
           }) : noop5;
@@ -9341,7 +9341,7 @@ var require_readable = __commonJS({
             if (signal && signal.aborted) {
               reject(signal.reason || Object.assign(new Error("The operation was aborted"), { name: "AbortError" }));
             } else {
-              resolve2(null);
+              resolve3(null);
             }
           }).on("error", noop5).on("data", function(chunk) {
             limit -= chunk.length;
@@ -9363,11 +9363,11 @@ var require_readable = __commonJS({
         throw new TypeError("unusable");
       }
       assert2(!stream[kConsume]);
-      return new Promise((resolve2, reject) => {
+      return new Promise((resolve3, reject) => {
         stream[kConsume] = {
           type,
           stream,
-          resolve: resolve2,
+          resolve: resolve3,
           reject,
           length: 0,
           body: []
@@ -9402,12 +9402,12 @@ var require_readable = __commonJS({
       }
     }
     function consumeEnd(consume2) {
-      const { type, body, resolve: resolve2, stream, length } = consume2;
+      const { type, body, resolve: resolve3, stream, length } = consume2;
       try {
         if (type === "text") {
-          resolve2(toUSVString(Buffer.concat(body)));
+          resolve3(toUSVString(Buffer.concat(body)));
         } else if (type === "json") {
-          resolve2(JSON.parse(Buffer.concat(body)));
+          resolve3(JSON.parse(Buffer.concat(body)));
         } else if (type === "arrayBuffer") {
           const dst = new Uint8Array(length);
           let pos = 0;
@@ -9415,12 +9415,12 @@ var require_readable = __commonJS({
             dst.set(buf, pos);
             pos += buf.byteLength;
           }
-          resolve2(dst.buffer);
+          resolve3(dst.buffer);
         } else if (type === "blob") {
           if (!Blob2) {
             Blob2 = require("buffer").Blob;
           }
-          resolve2(new Blob2(body, { type: stream[kContentType] }));
+          resolve3(new Blob2(body, { type: stream[kContentType] }));
         }
         consumeFinish(consume2);
       } catch (err) {
@@ -9675,9 +9675,9 @@ var require_api_request = __commonJS({
     };
     function request2(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           request2.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -9850,9 +9850,9 @@ var require_api_stream = __commonJS({
     };
     function stream(opts, factory, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           stream.call(this, opts, factory, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -10133,9 +10133,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           upgrade.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -10224,9 +10224,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           connect.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -13848,7 +13848,7 @@ var require_fetch = __commonJS({
       async function dispatch({ body }) {
         const url2 = requestCurrentURL(request2);
         const agent = fetchParams.controller.dispatcher;
-        return new Promise((resolve2, reject) => agent.dispatch(
+        return new Promise((resolve3, reject) => agent.dispatch(
           {
             path: url2.pathname + url2.search,
             origin: url2.origin,
@@ -13924,7 +13924,7 @@ var require_fetch = __commonJS({
                   }
                 }
               }
-              resolve2({
+              resolve3({
                 status,
                 statusText,
                 headersList: headers[kHeadersList],
@@ -13967,7 +13967,7 @@ var require_fetch = __commonJS({
                 const val = headersList[n + 1].toString("latin1");
                 headers[kHeadersList].append(key, val);
               }
-              resolve2({
+              resolve3({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList: headers[kHeadersList],
@@ -17321,11 +17321,11 @@ var require_lib = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -17341,7 +17341,7 @@ var require_lib = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -17427,26 +17427,26 @@ var require_lib = __commonJS({
       }
       readBody() {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve3) => __awaiter(this, void 0, void 0, function* () {
             let output = Buffer.alloc(0);
             this.message.on("data", (chunk) => {
               output = Buffer.concat([output, chunk]);
             });
             this.message.on("end", () => {
-              resolve2(output.toString());
+              resolve3(output.toString());
             });
           }));
         });
       }
       readBodyBuffer() {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve3) => __awaiter(this, void 0, void 0, function* () {
             const chunks = [];
             this.message.on("data", (chunk) => {
               chunks.push(chunk);
             });
             this.message.on("end", () => {
-              resolve2(Buffer.concat(chunks));
+              resolve3(Buffer.concat(chunks));
             });
           }));
         });
@@ -17655,14 +17655,14 @@ var require_lib = __commonJS({
        */
       requestRaw(info2, data) {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve3, reject) => {
             function callbackForResult(err, res) {
               if (err) {
                 reject(err);
               } else if (!res) {
                 reject(new Error("Unknown error"));
               } else {
-                resolve2(res);
+                resolve3(res);
               }
             }
             this.requestRawWithCallback(info2, data, callbackForResult);
@@ -17844,12 +17844,12 @@ var require_lib = __commonJS({
         return __awaiter(this, void 0, void 0, function* () {
           retryNumber = Math.min(ExponentialBackoffCeiling, retryNumber);
           const ms = ExponentialBackoffTimeSlice * Math.pow(2, retryNumber);
-          return new Promise((resolve2) => setTimeout(() => resolve2(), ms));
+          return new Promise((resolve3) => setTimeout(() => resolve3(), ms));
         });
       }
       _processResponse(res, options) {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2, reject) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve3, reject) => __awaiter(this, void 0, void 0, function* () {
             const statusCode = res.message.statusCode || 0;
             const response = {
               statusCode,
@@ -17857,7 +17857,7 @@ var require_lib = __commonJS({
               headers: {}
             };
             if (statusCode === HttpCodes.NotFound) {
-              resolve2(response);
+              resolve3(response);
             }
             function dateTimeDeserializer(key, value) {
               if (typeof value === "string") {
@@ -17896,7 +17896,7 @@ var require_lib = __commonJS({
               err.result = response.result;
               reject(err);
             } else {
-              resolve2(response);
+              resolve3(response);
             }
           }));
         });
@@ -17913,11 +17913,11 @@ var require_auth = __commonJS({
     "use strict";
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -17933,7 +17933,7 @@ var require_auth = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18017,11 +18017,11 @@ var require_oidc_utils = __commonJS({
     "use strict";
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18037,7 +18037,7 @@ var require_oidc_utils = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18115,11 +18115,11 @@ var require_summary = __commonJS({
     "use strict";
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18135,7 +18135,7 @@ var require_summary = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18481,11 +18481,11 @@ var require_io_util = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18501,7 +18501,7 @@ var require_io_util = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18654,11 +18654,11 @@ var require_io = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18674,7 +18674,7 @@ var require_io = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18902,11 +18902,11 @@ var require_toolrunner = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18922,7 +18922,7 @@ var require_toolrunner = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19150,7 +19150,7 @@ var require_toolrunner = __commonJS({
             this.toolPath = path.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
           }
           this.toolPath = yield io.which(this.toolPath, true);
-          return new Promise((resolve2, reject) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve3, reject) => __awaiter(this, void 0, void 0, function* () {
             this._debug(`exec tool: ${this.toolPath}`);
             this._debug("arguments:");
             for (const arg of this.args) {
@@ -19233,7 +19233,7 @@ var require_toolrunner = __commonJS({
               if (error51) {
                 reject(error51);
               } else {
-                resolve2(exitCode);
+                resolve3(exitCode);
               }
             });
             if (this.options.input) {
@@ -19386,11 +19386,11 @@ var require_exec = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19406,7 +19406,7 @@ var require_exec = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19497,11 +19497,11 @@ var require_platform = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19517,7 +19517,7 @@ var require_platform = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19616,11 +19616,11 @@ var require_core = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve3) {
+          resolve3(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve3, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19636,7 +19636,7 @@ var require_core = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19678,7 +19678,7 @@ var require_core = __commonJS({
       process.env["PATH"] = `${inputPath}${path.delimiter}${process.env["PATH"]}`;
     }
     exports2.addPath = addPath;
-    function getInput2(name26, options) {
+    function getInput3(name26, options) {
       const val = process.env[`INPUT_${name26.replace(/ /g, "_").toUpperCase()}`] || "";
       if (options && options.required && !val) {
         throw new Error(`Input required and not supplied: ${name26}`);
@@ -19688,9 +19688,9 @@ var require_core = __commonJS({
       }
       return val.trim();
     }
-    exports2.getInput = getInput2;
+    exports2.getInput = getInput3;
     function getMultilineInput(name26, options) {
-      const inputs = getInput2(name26, options).split("\n").filter((x) => x !== "");
+      const inputs = getInput3(name26, options).split("\n").filter((x) => x !== "");
       if (options && options.trimWhitespace === false) {
         return inputs;
       }
@@ -19700,7 +19700,7 @@ var require_core = __commonJS({
     function getBooleanInput(name26, options) {
       const trueValue = ["true", "True", "TRUE"];
       const falseValue = ["false", "False", "FALSE"];
-      const val = getInput2(name26, options);
+      const val = getInput3(name26, options);
       if (trueValue.includes(val))
         return true;
       if (falseValue.includes(val))
@@ -20685,8 +20685,8 @@ var require_dist2 = __commonJS({
 });
 
 // src/index.ts
-var import_node_fs = require("node:fs");
-var core = __toESM(require_core());
+var import_node_fs4 = require("node:fs");
+var core2 = __toESM(require_core());
 
 // node_modules/@ai-sdk/provider/dist/index.mjs
 var marker = "vercel.ai.error";
@@ -39641,14 +39641,14 @@ async function delay(delayInMs, options) {
     return Promise.resolve();
   }
   const signal = options == null ? void 0 : options.abortSignal;
-  return new Promise((resolve2, reject) => {
+  return new Promise((resolve22, reject) => {
     if (signal == null ? void 0 : signal.aborted) {
       reject(createAbortError());
       return;
     }
     const timeoutId = setTimeout(() => {
       cleanup();
-      resolve2();
+      resolve22();
     }, delayInMs);
     const cleanup = () => {
       clearTimeout(timeoutId);
@@ -41655,7 +41655,7 @@ function createProviderToolFactoryWithOutputSchema({
   supportsDeferredResults
 }) {
   return ({
-    execute,
+    execute: execute2,
     needsApproval,
     toModelOutput,
     onInputStart,
@@ -41668,7 +41668,7 @@ function createProviderToolFactoryWithOutputSchema({
     args,
     inputSchema,
     outputSchema: outputSchema2,
-    execute,
+    execute: execute2,
     needsApproval,
     toModelOutput,
     onInputStart,
@@ -41870,11 +41870,11 @@ function isAsyncIterable(obj) {
   return obj != null && typeof obj[Symbol.asyncIterator] === "function";
 }
 async function* executeTool({
-  execute,
+  execute: execute2,
   input,
   options
 }) {
-  const result = execute(input, options);
+  const result = execute2(input, options);
   if (isAsyncIterable(result)) {
     let lastOutput;
     for await (const output of result) {
@@ -46092,19 +46092,19 @@ function isNonEmptyObject(object22) {
   return object22 != null && Object.keys(object22).length > 0;
 }
 async function prepareToolsAndToolChoice({
-  tools,
+  tools: tools2,
   toolChoice,
   activeTools
 }) {
-  if (!isNonEmptyObject(tools)) {
+  if (!isNonEmptyObject(tools2)) {
     return {
       tools: void 0,
       toolChoice: void 0
     };
   }
-  const filteredTools = activeTools != null ? Object.entries(tools).filter(
+  const filteredTools = activeTools != null ? Object.entries(tools2).filter(
     ([name222]) => activeTools.includes(name222)
-  ) : Object.entries(tools);
+  ) : Object.entries(tools2);
   const languageModelTools = [];
   for (const [name222, tool22] of filteredTools) {
     const toolType = tool22.type;
@@ -46973,7 +46973,7 @@ function now() {
 }
 async function executeToolCall({
   toolCall,
-  tools,
+  tools: tools2,
   tracer,
   telemetry,
   messages,
@@ -46986,7 +46986,7 @@ async function executeToolCall({
   onToolCallFinish
 }) {
   const { toolName, toolCallId, input } = toolCall;
-  const tool22 = tools == null ? void 0 : tools[toolName];
+  const tool22 = tools2 == null ? void 0 : tools2[toolName];
   if ((tool22 == null ? void 0 : tool22.execute) == null) {
     return void 0;
   }
@@ -47250,7 +47250,7 @@ async function maybeSignApproval({
 }
 async function validateApprovedToolApprovals({
   approvedToolApprovals,
-  tools,
+  tools: tools2,
   messages,
   experimental_context,
   toolApprovalSecret
@@ -47260,7 +47260,7 @@ async function validateApprovedToolApprovals({
   const denied = [];
   for (const approval of approvedToolApprovals) {
     const { toolCall, approvalRequest } = approval;
-    const tool22 = tools == null ? void 0 : tools[toolCall.toolName];
+    const tool22 = tools2 == null ? void 0 : tools2[toolCall.toolName];
     if (toolApprovalSecret != null) {
       if (approvalRequest.signature == null) {
         throw new InvalidToolApprovalSignatureError({
@@ -47990,20 +47990,20 @@ var json2 = ({
 };
 async function parseToolCall({
   toolCall,
-  tools,
+  tools: tools2,
   repairToolCall,
   system,
   messages
 }) {
   try {
-    if (tools == null) {
+    if (tools2 == null) {
       if (toolCall.providerExecuted && toolCall.dynamic) {
         return await parseProviderExecutedDynamicToolCall(toolCall);
       }
       throw new NoSuchToolError({ toolName: toolCall.toolName });
     }
     try {
-      return await doParseToolCall({ toolCall, tools });
+      return await doParseToolCall({ toolCall, tools: tools2 });
     } catch (error51) {
       if (repairToolCall == null || !(NoSuchToolError.isInstance(error51) || InvalidToolInputError.isInstance(error51))) {
         throw error51;
@@ -48012,9 +48012,9 @@ async function parseToolCall({
       try {
         repairedToolCall = await repairToolCall({
           toolCall,
-          tools,
+          tools: tools2,
           inputSchema: async ({ toolName }) => {
-            const { inputSchema } = tools[toolName];
+            const { inputSchema } = tools2[toolName];
             return await asSchema(inputSchema).jsonSchema;
           },
           system,
@@ -48030,12 +48030,12 @@ async function parseToolCall({
       if (repairedToolCall == null) {
         throw error51;
       }
-      return await doParseToolCall({ toolCall: repairedToolCall, tools });
+      return await doParseToolCall({ toolCall: repairedToolCall, tools: tools2 });
     }
   } catch (error51) {
     const parsedInput = await safeParseJSON({ text: toolCall.input });
     const input = parsedInput.success ? parsedInput.value : toolCall.input;
-    const tool22 = tools == null ? void 0 : tools[toolCall.toolName];
+    const tool22 = tools2 == null ? void 0 : tools2[toolCall.toolName];
     return {
       type: "tool-call",
       toolCallId: toolCall.toolCallId,
@@ -48072,17 +48072,17 @@ async function parseProviderExecutedDynamicToolCall(toolCall) {
 }
 async function doParseToolCall({
   toolCall,
-  tools
+  tools: tools2
 }) {
   const toolName = toolCall.toolName;
-  const tool22 = tools[toolName];
+  const tool22 = tools2[toolName];
   if (tool22 == null) {
     if (toolCall.providerExecuted && toolCall.dynamic) {
       return await parseProviderExecutedDynamicToolCall(toolCall);
     }
     throw new NoSuchToolError({
       toolName: toolCall.toolName,
-      availableTools: Object.keys(tools)
+      availableTools: Object.keys(tools2)
     });
   }
   const schema = asSchema(tool22.inputSchema);
@@ -48198,7 +48198,7 @@ async function isStopConditionMet({
 }
 async function toResponseMessages({
   content: inputContent,
-  tools
+  tools: tools2
 }) {
   const responseMessages = [];
   const toolCallOrder = /* @__PURE__ */ new Map();
@@ -48253,7 +48253,7 @@ async function toResponseMessages({
         const output = await createToolModelOutput({
           toolCallId: part.toolCallId,
           input: part.input,
-          tool: tools == null ? void 0 : tools[part.toolName],
+          tool: tools2 == null ? void 0 : tools2[part.toolName],
           output: part.output,
           errorMode: "none"
         });
@@ -48270,7 +48270,7 @@ async function toResponseMessages({
         const output = await createToolModelOutput({
           toolCallId: part.toolCallId,
           input: part.input,
-          tool: tools == null ? void 0 : tools[part.toolName],
+          tool: tools2 == null ? void 0 : tools2[part.toolName],
           output: part.error,
           errorMode: "json"
         });
@@ -48307,7 +48307,7 @@ async function toResponseMessages({
     const output = await createToolModelOutput({
       toolCallId: part.toolCallId,
       input: part.input,
-      tool: tools == null ? void 0 : tools[part.toolName],
+      tool: tools2 == null ? void 0 : tools2[part.toolName],
       output: part.type === "tool-result" ? part.output : part.error,
       errorMode: part.type === "tool-error" ? "text" : "none"
     });
@@ -48385,7 +48385,7 @@ var originalGenerateId = createIdGenerator({
 });
 async function generateText({
   model: modelArg,
-  tools,
+  tools: tools2,
   toolChoice,
   system,
   prompt,
@@ -48458,7 +48458,7 @@ async function generateText({
       system,
       prompt,
       messages,
-      tools,
+      tools: tools2,
       toolChoice,
       activeTools,
       maxOutputTokens: callSettings.maxOutputTokens,
@@ -48523,7 +48523,7 @@ async function generateText({
           approvedToolApprovals: approvedToolApprovals.filter(
             (toolApproval) => !toolApproval.toolCall.providerExecuted
           ),
-          tools,
+          tools: tools2,
           messages: initialMessages,
           experimental_context,
           toolApprovalSecret: experimental_toolApprovalSecret
@@ -48537,7 +48537,7 @@ async function generateText({
             toolCalls: localApprovedToolApprovals.map(
               (toolApproval) => toolApproval.toolCall
             ),
-            tools,
+            tools: tools2,
             tracer,
             telemetry,
             messages: initialMessages,
@@ -48559,7 +48559,7 @@ async function generateText({
             const modelOutput = await createToolModelOutput({
               toolCallId: output2.toolCallId,
               input: output2.input,
-              tool: tools == null ? void 0 : tools[output2.toolName],
+              tool: tools2 == null ? void 0 : tools2[output2.toolName],
               output: output2.type === "tool-result" ? output2.output : output2.error,
               errorMode: output2.type === "tool-error" ? "text" : "none"
             });
@@ -48633,7 +48633,7 @@ async function generateText({
             experimental_context = (_d = prepareStepResult == null ? void 0 : prepareStepResult.experimental_context) != null ? _d : experimental_context;
             const stepActiveTools = (_e = prepareStepResult == null ? void 0 : prepareStepResult.activeTools) != null ? _e : activeTools;
             const { toolChoice: stepToolChoice, tools: stepTools } = await prepareToolsAndToolChoice({
-              tools,
+              tools: tools2,
               toolChoice: (_f = prepareStepResult == null ? void 0 : prepareStepResult.toolChoice) != null ? _f : toolChoice,
               activeTools: stepActiveTools
             });
@@ -48649,7 +48649,7 @@ async function generateText({
                 model: stepModelInfo,
                 system: stepSystem,
                 messages: stepMessages,
-                tools,
+                tools: tools2,
                 toolChoice: stepToolChoice,
                 activeTools: stepActiveTools,
                 steps: [...steps],
@@ -48784,7 +48784,7 @@ async function generateText({
               ).map(
                 (toolCall) => parseToolCall({
                   toolCall,
-                  tools,
+                  tools: tools2,
                   repairToolCall,
                   system,
                   messages: stepInputMessages
@@ -48796,7 +48796,7 @@ async function generateText({
               if (toolCall.invalid) {
                 continue;
               }
-              const tool22 = tools == null ? void 0 : tools[toolCall.toolName];
+              const tool22 = tools2 == null ? void 0 : tools2[toolCall.toolName];
               if (tool22 == null) {
                 continue;
               }
@@ -48848,13 +48848,13 @@ async function generateText({
             clientToolCalls = stepToolCalls.filter(
               (toolCall) => !toolCall.providerExecuted
             );
-            if (tools != null) {
+            if (tools2 != null) {
               clientToolOutputs.push(
                 ...await executeTools({
                   toolCalls: clientToolCalls.filter(
                     (toolCall) => !toolCall.invalid && toolApprovalRequests[toolCall.toolCallId] == null
                   ),
-                  tools,
+                  tools: tools2,
                   tracer,
                   telemetry,
                   messages: stepInputMessages,
@@ -48876,7 +48876,7 @@ async function generateText({
             for (const toolCall of stepToolCalls) {
               if (!toolCall.providerExecuted)
                 continue;
-              const tool22 = tools == null ? void 0 : tools[toolCall.toolName];
+              const tool22 = tools2 == null ? void 0 : tools2[toolCall.toolName];
               if ((tool22 == null ? void 0 : tool22.type) === "provider" && tool22.supportsDeferredResults) {
                 const hasResultInResponse = currentModelResponse.content.some(
                   (part) => part.type === "tool-result" && part.toolCallId === toolCall.toolCallId
@@ -48898,12 +48898,12 @@ async function generateText({
               toolCalls: stepToolCalls,
               toolOutputs: clientToolOutputs,
               toolApprovalRequests: Object.values(toolApprovalRequests),
-              tools
+              tools: tools2
             });
             responseMessages.push(
               ...await toResponseMessages({
                 content: stepContent,
-                tools
+                tools: tools2
               })
             );
             const stepRequest = ((_i = include == null ? void 0 : include.requestBody) != null ? _i : true) ? (_j = currentModelResponse.request) != null ? _j : {} : { ...currentModelResponse.request, body: void 0 };
@@ -49064,7 +49064,7 @@ async function generateText({
 }
 async function executeTools({
   toolCalls,
-  tools,
+  tools: tools2,
   tracer,
   telemetry,
   messages,
@@ -49079,7 +49079,7 @@ async function executeTools({
     toolCalls.map(
       async (toolCall) => executeToolCall({
         toolCall,
-        tools,
+        tools: tools2,
         tracer,
         telemetry,
         messages,
@@ -49190,7 +49190,7 @@ function asContent({
   toolCalls,
   toolOutputs,
   toolApprovalRequests,
-  tools
+  tools: tools2
 }) {
   const contentParts = [];
   for (const part of content) {
@@ -49219,7 +49219,7 @@ function asContent({
           (toolCall2) => toolCall2.toolCallId === part.toolCallId
         );
         if (toolCall == null) {
-          const tool22 = tools == null ? void 0 : tools[part.toolName];
+          const tool22 = tools2 == null ? void 0 : tools2[part.toolName];
           const supportsDeferredResults = (tool22 == null ? void 0 : tool22.type) === "provider" && tool22.supportsDeferredResults;
           if (!supportsDeferredResults) {
             throw new Error(`Tool call ${part.toolCallId} not found.`);
@@ -50314,14 +50314,14 @@ async function delay2(delayInMs, options) {
     return Promise.resolve();
   }
   const signal = options == null ? void 0 : options.abortSignal;
-  return new Promise((resolve2, reject) => {
+  return new Promise((resolve22, reject) => {
     if (signal == null ? void 0 : signal.aborted) {
       reject(createAbortError2());
       return;
     }
     const timeoutId = setTimeout(() => {
       cleanup();
-      resolve2();
+      resolve22();
     }, delayInMs);
     const cleanup = () => {
       clearTimeout(timeoutId);
@@ -52035,7 +52035,7 @@ function createProviderToolFactory({
 }) {
   return (_a163) => {
     var _b162 = _a163, {
-      execute,
+      execute: execute2,
       outputSchema: outputSchema2,
       needsApproval,
       toModelOutput,
@@ -52057,7 +52057,7 @@ function createProviderToolFactory({
       args,
       inputSchema,
       outputSchema: outputSchema2,
-      execute,
+      execute: execute2,
       needsApproval,
       toModelOutput,
       onInputStart,
@@ -53262,7 +53262,7 @@ var OpenRouterChatLanguageModel = class {
     stopSequences,
     responseFormat,
     topK,
-    tools,
+    tools: tools2,
     toolChoice
   }) {
     var _a163, _b162, _c, _d;
@@ -53311,9 +53311,9 @@ var OpenRouterChatLanguageModel = class {
       // Anthropic automatic caching:
       cache_control: this.settings.cache_control
     }, this.config.extraBody), this.settings.extraBody);
-    if (tools && tools.length > 0) {
+    if (tools2 && tools2.length > 0) {
       const mappedTools = [];
-      for (const tool22 of tools) {
+      for (const tool22 of tools2) {
         if (tool22.type === "function") {
           const openrouterOptions = (_d = tool22.providerOptions) == null ? void 0 : _d.openrouter;
           const eagerInputStreaming = openrouterOptions == null ? void 0 : openrouterOptions.eager_input_streaming;
@@ -54204,14 +54204,14 @@ var OpenRouterCompletionLanguageModel = class {
     responseFormat,
     topK,
     stopSequences,
-    tools,
+    tools: tools2,
     toolChoice
   }) {
     const { prompt: completionPrompt } = convertToOpenRouterCompletionPrompt({
       prompt,
       inputFormat: "prompt"
     });
-    if (tools == null ? void 0 : tools.length) {
+    if (tools2 == null ? void 0 : tools2.length) {
       throw new UnsupportedFunctionalityError2({
         functionality: "tools"
       });
@@ -55055,7 +55055,7 @@ var OpenRouterAdapter = class {
     log?.(
       `[openrouter] agentRun start  model=${model}  tools=${toolDefs.length}  hasMessages=${messages !== void 0}`
     );
-    const tools = buildToolSet(toolDefs, executeTool2, log, onEntry);
+    const tools2 = buildToolSet(toolDefs, executeTool2, log, onEntry);
     const onStepFinish = async (step) => {
       const timestamp = (/* @__PURE__ */ new Date()).toISOString();
       if (step.reasoningText)
@@ -55068,7 +55068,7 @@ var OpenRouterAdapter = class {
       const { text: text3 } = await generateText({
         model: openrouter2.chat(model),
         messages: coreMessages,
-        tools,
+        tools: tools2,
         stopWhen: stepCountIs(maxIterations),
         abortSignal: signal,
         onStepFinish
@@ -55079,7 +55079,7 @@ var OpenRouterAdapter = class {
     const { text: text2 } = await generateText({
       model: openrouter2.chat(model),
       prompt,
-      tools,
+      tools: tools2,
       stopWhen: stepCountIs(maxIterations),
       abortSignal: signal,
       onStepFinish
@@ -59050,7 +59050,317 @@ var GitHubClient = class {
   }
 };
 
+// src/tools/registry.ts
+var tools = /* @__PURE__ */ new Map();
+function register2(definition, execute2) {
+  tools.set(definition.name, { definition, execute: execute2 });
+}
+function get(name26) {
+  return tools.get(name26)?.definition;
+}
+function validateArgs(args, schema) {
+  for (const [key, spec] of Object.entries(schema)) {
+    if (spec.required === false) continue;
+    const val = args[key];
+    if (val === void 0 || val === null) {
+      return `ERROR: Missing required argument: ${key}`;
+    } else if (spec.type === "string" && typeof val !== "string") {
+      return `ERROR: Argument "${key}" must be a string`;
+    } else if (spec.type === "number" && typeof val !== "number") {
+      return `ERROR: Argument "${key}" must be a number`;
+    } else if (spec.type === "boolean" && typeof val !== "boolean") {
+      return `ERROR: Argument "${key}" must be a boolean`;
+    } else if (spec.type === "object" && (typeof val !== "object" || val === null)) {
+      return `ERROR: Argument "${key}" must be an object or array`;
+    }
+  }
+  return null;
+}
+async function execute(name26, args, ctx) {
+  const tool3 = tools.get(name26);
+  if (!tool3) {
+    return { ok: false, output: `ERROR: Unknown tool: ${name26}` };
+  }
+  const validationError = validateArgs(args, tool3.definition.inputSchema);
+  if (validationError) {
+    return { ok: false, output: validationError };
+  }
+  try {
+    return await tool3.execute(args, ctx);
+  } catch (err) {
+    return { ok: false, output: `ERROR: Tool "${name26}" error: ${String(err)}` };
+  }
+}
+
+// src/reviewPrompt.ts
+var import_node_fs2 = require("node:fs");
+var core = __toESM(require_core());
+
+// src/tools/filesystem.ts
+var import_node_fs = require("node:fs");
+var import_node_path = require("node:path");
+function withinWorkDir(filePath, workDir) {
+  const abs = (0, import_node_path.resolve)(workDir, filePath);
+  let real;
+  try {
+    real = (0, import_node_fs.realpathSync)(abs);
+  } catch {
+    real = abs;
+  }
+  let realWorkDir;
+  try {
+    realWorkDir = (0, import_node_fs.realpathSync)(workDir);
+  } catch {
+    return null;
+  }
+  const rel = (0, import_node_path.relative)(realWorkDir, real);
+  if (rel.startsWith("..") || (0, import_node_path.isAbsolute)(rel)) return null;
+  return abs;
+}
+var MAX_READ_BYTES = 512 * 1024;
+function globToRegex(pattern) {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\0").replace(/\*/g, "[^/]*").replace(/\x00/g, ".*").replace(/\?/g, "[^/]");
+  return new RegExp(`^${escaped}$`);
+}
+var IGNORED_DIRS = /* @__PURE__ */ new Set([".git", "node_modules"]);
+function walkFiles(dir, root) {
+  const results = [];
+  for (const entry of (0, import_node_fs.readdirSync)(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (IGNORED_DIRS.has(entry.name)) continue;
+      results.push(...walkFiles((0, import_node_path.join)(dir, entry.name), root));
+    } else {
+      results.push((0, import_node_path.relative)(root, (0, import_node_path.join)(dir, entry.name)).replace(/\\/g, "/"));
+    }
+  }
+  return results;
+}
+register2(
+  {
+    name: "filesystem:read_file",
+    description: "Read the contents of a file in the repository",
+    inputSchema: {
+      path: { type: "string", description: "Path relative to the repository root", required: true }
+    }
+  },
+  async (args, ctx) => {
+    const filePath = args.path;
+    const abs = withinWorkDir(filePath, ctx.workDir);
+    if (!abs) return { ok: false, output: `ERROR: Path is outside the repository: ${filePath}` };
+    try {
+      const { size } = (0, import_node_fs.statSync)(abs);
+      if (size > MAX_READ_BYTES) {
+        return {
+          ok: false,
+          output: `ERROR: File too large to read whole (${size} bytes). Use grep to search it instead.`
+        };
+      }
+      return { ok: true, output: (0, import_node_fs.readFileSync)(abs, "utf-8") };
+    } catch (err) {
+      return { ok: false, output: `ERROR: Could not read file: ${String(err)}` };
+    }
+  }
+);
+register2(
+  {
+    name: "filesystem:list_dir",
+    description: "List files and directories at a path",
+    inputSchema: {
+      path: {
+        type: "string",
+        description: "Path relative to the repository root (defaults to the root)",
+        required: false
+      }
+    }
+  },
+  async (args, ctx) => {
+    const filePath = args.path ?? ".";
+    const abs = withinWorkDir(filePath, ctx.workDir);
+    if (!abs) return { ok: false, output: `ERROR: Path is outside the repository: ${filePath}` };
+    try {
+      const entries = (0, import_node_fs.readdirSync)(abs, { withFileTypes: true });
+      const listing = entries.map((e) => e.isDirectory() ? `${e.name}/` : e.name).join("\n");
+      return { ok: true, output: listing };
+    } catch (err) {
+      return { ok: false, output: `ERROR: Could not list directory: ${String(err)}` };
+    }
+  }
+);
+register2(
+  {
+    name: "filesystem:find_files",
+    description: "Find files whose path matches a glob pattern (e.g. **/*.ts)",
+    inputSchema: {
+      pattern: { type: "string", description: "Glob pattern", required: true },
+      path: {
+        type: "string",
+        description: "Path to search relative to the repository root (defaults to the root)",
+        required: false
+      }
+    }
+  },
+  async (args, ctx) => {
+    const pattern = args.pattern;
+    const searchPath = args.path ?? ".";
+    const absRoot = withinWorkDir(searchPath, ctx.workDir);
+    if (!absRoot) return { ok: false, output: `ERROR: Path is outside the repository: ${searchPath}` };
+    try {
+      const stat = (0, import_node_fs.statSync)(absRoot);
+      if (!stat.isDirectory()) {
+        return { ok: false, output: `ERROR: Path is not a directory: ${searchPath}` };
+      }
+      const re2 = globToRegex(pattern);
+      const matches = walkFiles(absRoot, absRoot).filter((f) => re2.test(f));
+      return { ok: true, output: matches.join("\n") || "(no matches)" };
+    } catch (err) {
+      return { ok: false, output: `ERROR: Search failed: ${String(err)}` };
+    }
+  }
+);
+
+// default-review.md
+var default_review_default = "You are reviewing a GitHub pull request.\n\nVerify your conclusions against the actual code in the repository \u2014 read files and search the tree; do not judge from the diff alone. A change can ripple beyond the lines it touches, so check its callers, the types and helpers it depends on, and related code elsewhere. Use the diff to see what changed and where to look, then use your tools to confirm.\n\nYou have read-only tools: read any file, list directories, find files by name, and search the repository by regular expression (grep). You cannot run commands or modify anything.\n\n## What to check\n\n- **Correctness** \u2014 logic, state and side effects, error handling; no broken builds or type errors.\n- **Code quality** \u2014 properly typed (no loose `any`), reuse over duplication, consistent with the surrounding patterns.\n- **Style** \u2014 matches the codebase's own conventions (naming, file/module structure, import order).\n- **Scope** \u2014 the change does what it should, with no unrelated churn.\n- **Secrets** \u2014 flag any committed credential or `.env`-style file.\n\nDistinguish problems the pull request **introduces** from **pre-existing** ones (a line that isn't in the added set is pre-existing).\n\n## How to write the review\n\nReturn exactly two sections:\n\n### \u{1F7E1} Concerns\n\nJudgment calls that need a human decision. State the problem, and a suggestion if you have one.\n\n### \u{1F534} Bads\n\nDefects that must be fixed before merge. State the problem and the fix.\n\nOnly include actionable feedback \u2014 do not restate what is already correct, and frame each item as something to change (\"X should do Y\"). Cite a file path for each item; do not paste large code blocks. If a section has nothing, leave it empty \u2014 an empty review is a valid, good result.\n";
+
+// src/reviewPrompt.ts
+var DEFAULT_REVIEW = default_review_default;
+function resolveTemplate(workDir) {
+  const promptFile = core.getInput("prompt_file");
+  if (promptFile) {
+    const abs = withinWorkDir(promptFile, workDir);
+    if (!abs) throw new Error(`prompt_file is outside the repository: ${promptFile}`);
+    return (0, import_node_fs2.readFileSync)(abs, "utf-8");
+  }
+  const inline = core.getInput("prompt");
+  if (inline) return inline;
+  return DEFAULT_REVIEW;
+}
+function buildReviewPrompt(template, diff, meta3) {
+  return `${template}
+
+---
+
+Repository: ${meta3.owner}/${meta3.repo}
+Pull request: #${meta3.prNumber}
+
+Read and search the repository with your tools as needed to verify. Here is the unified diff of the pull request:
+
+\`\`\`diff
+` + diff + `
+\`\`\`
+
+Write your review now.`;
+}
+
+// src/tools/grep.ts
+var import_node_child_process = require("node:child_process");
+var import_node_fs3 = require("node:fs");
+var import_node_path2 = require("node:path");
+var MAX_MATCHES = 100;
+var IGNORED_DIRS2 = /* @__PURE__ */ new Set([".git", "node_modules"]);
+function cap(lines) {
+  if (lines.length <= MAX_MATCHES) return lines.join("\n") || "(no matches)";
+  return lines.slice(0, MAX_MATCHES).join("\n") + `
+\u2026 (${lines.length - MAX_MATCHES} more matches; refine the pattern)`;
+}
+function runRipgrep(pattern, searchPath, glob, workDir) {
+  const args = [
+    "--line-number",
+    "--no-heading",
+    "--color",
+    "never",
+    "--max-columns",
+    "300",
+    "--no-messages",
+    "-S"
+  ];
+  if (glob) args.push("-g", glob);
+  args.push("--", pattern, searchPath);
+  return new Promise((resolve3) => {
+    (0, import_node_child_process.execFile)("rg", args, { cwd: workDir, maxBuffer: 10 * 1024 * 1024 }, (error51, stdout) => {
+      const code = error51?.code;
+      if (code === "ENOENT" || code === 127) return resolve3({ missing: true });
+      if (error51 && code !== 1) return resolve3({ ok: false, err: error51.message });
+      resolve3({ ok: true, out: stdout });
+    });
+  });
+}
+function jsGrep(pattern, absRoot, workDir, glob) {
+  let re2;
+  try {
+    re2 = new RegExp(pattern);
+  } catch (err) {
+    return { ok: false, output: `ERROR: Invalid regular expression: ${String(err)}` };
+  }
+  const globRe = glob ? globToRegex(glob) : void 0;
+  const matches = [];
+  const walk = (dir) => {
+    if (matches.length > MAX_MATCHES) return;
+    for (const entry of (0, import_node_fs3.readdirSync)(dir, { withFileTypes: true })) {
+      if (matches.length > MAX_MATCHES) return;
+      if (entry.isDirectory()) {
+        if (!IGNORED_DIRS2.has(entry.name)) walk((0, import_node_path2.join)(dir, entry.name));
+        continue;
+      }
+      const full = (0, import_node_path2.join)(dir, entry.name);
+      const rel = (0, import_node_path2.relative)(workDir, full).replace(/\\/g, "/");
+      if (globRe && !globRe.test(rel)) continue;
+      let content;
+      try {
+        if ((0, import_node_fs3.statSync)(full).size > 512 * 1024) continue;
+        content = (0, import_node_fs3.readFileSync)(full, "utf-8");
+      } catch {
+        continue;
+      }
+      content.split("\n").forEach((line, i) => {
+        if (re2.test(line)) matches.push(`${rel}:${i + 1}:${line.slice(0, 300)}`);
+      });
+    }
+  };
+  try {
+    walk(absRoot);
+  } catch (err) {
+    return { ok: false, output: `ERROR: Search failed: ${String(err)}` };
+  }
+  return { ok: true, output: cap(matches) };
+}
+register2(
+  {
+    name: "grep",
+    description: 'Search the repository for a regular expression. Returns matching lines as "path:line: text".',
+    inputSchema: {
+      pattern: { type: "string", description: "Regular expression to search for", required: true },
+      path: {
+        type: "string",
+        description: "Path to search relative to the repository root (defaults to the root)",
+        required: false
+      },
+      glob: {
+        type: "string",
+        description: "Optional glob to restrict which files are searched (e.g. **/*.ts)",
+        required: false
+      }
+    }
+  },
+  async (args, ctx) => {
+    const pattern = args.pattern;
+    const searchPath = args.path ?? ".";
+    const glob = args.glob;
+    const absRoot = withinWorkDir(searchPath, ctx.workDir);
+    if (!absRoot) return { ok: false, output: `ERROR: Path is outside the repository: ${searchPath}` };
+    const rg = await runRipgrep(pattern, searchPath, glob, ctx.workDir);
+    if ("missing" in rg) return jsGrep(pattern, absRoot, ctx.workDir, glob);
+    if (!rg.ok) return { ok: false, output: `ERROR: grep failed: ${rg.err}` };
+    return { ok: true, output: cap(rg.out.split("\n").filter((l) => l.length > 0)) };
+  }
+);
+
 // src/index.ts
+var REVIEW_TOOLS = [
+  "filesystem:read_file",
+  "filesystem:list_dir",
+  "filesystem:find_files",
+  "grep"
+];
 function resolveRepo() {
   const full = process.env.GITHUB_REPOSITORY ?? "";
   const [owner, repo] = full.split("/");
@@ -59060,26 +59370,31 @@ function resolveRepo() {
   return { owner, repo };
 }
 function resolvePrNumber() {
-  const input = core.getInput("pr_number");
+  const input = core2.getInput("pr_number");
   if (input) {
     const n = Number(input);
     if (Number.isInteger(n) && n > 0) return n;
-    core.warning(`Ignoring non-numeric pr_number input: "${input}"`);
+    core2.warning(`Ignoring non-numeric pr_number input: "${input}"`);
   }
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) return void 0;
   try {
-    const event = JSON.parse((0, import_node_fs.readFileSync)(eventPath, "utf8"));
+    const event = JSON.parse((0, import_node_fs4.readFileSync)(eventPath, "utf8"));
     return event.pull_request?.number ?? event.issue?.number;
   } catch (err) {
-    core.warning(`Could not read event payload at ${eventPath}: ${String(err)}`);
+    core2.warning(`Could not read event payload at ${eventPath}: ${String(err)}`);
     return void 0;
   }
 }
 async function run() {
-  const openRouterKey = core.getInput("open_router_key", { required: true });
-  const model = core.getInput("model_id") || "z-ai/glm-5.2";
-  const token = core.getInput("github_token") || process.env.GITHUB_TOKEN;
+  const openRouterKey = core2.getInput("open_router_key");
+  if (!openRouterKey) {
+    core2.info("No OpenRouter API key available \u2014 skipping review (expected on fork pull requests).");
+    return;
+  }
+  const model = core2.getInput("model_id") || "z-ai/glm-5.2";
+  const maxIterations = Number(core2.getInput("max_iterations") || "50");
+  const token = core2.getInput("github_token") || process.env.GITHUB_TOKEN;
   if (!token) throw new Error("No github_token provided and GITHUB_TOKEN is not set");
   const { owner, repo } = resolveRepo();
   const prNumber = resolvePrNumber();
@@ -59088,16 +59403,30 @@ async function run() {
       "Could not resolve a pull request number from pr_number input or the event payload. Run this action on a pull_request event, or pass pr_number explicitly."
     );
   }
-  core.info(`Reviewing ${owner}/${repo}#${prNumber} with model ${model}`);
-  const adapter = new OpenRouterAdapter();
-  const prompt = `You are an AI pull request reviewer connecting for the first time to the repository "${owner}/${repo}" (pull request #${prNumber}). In two short sentences, confirm you are connected and name the repository. Do not invent any review findings yet.`;
-  const text2 = await adapter.generate({ apiKey: openRouterKey }, model, prompt);
+  const workDir = process.env.GITHUB_WORKSPACE || process.cwd();
+  core2.info(`Reviewing ${owner}/${repo}#${prNumber} with model ${model} (workDir: ${workDir})`);
+  const toolDefs = REVIEW_TOOLS.map(get).filter((t) => t !== void 0);
   const client = new GitHubClient(token);
-  const { html_url } = await client.postComment(owner, repo, prNumber, text2);
-  core.info(`Posted comment: ${html_url}`);
+  const diff = await client.getDiff(owner, repo, prNumber);
+  const template = resolveTemplate(workDir);
+  const prompt = buildReviewPrompt(template, diff, { owner, repo, prNumber });
+  const adapter = new OpenRouterAdapter();
+  const { text: text2 } = await adapter.agentRun(
+    { apiKey: openRouterKey },
+    model,
+    prompt,
+    toolDefs,
+    (name26, args) => execute(name26, args, { workDir }),
+    maxIterations,
+    void 0,
+    (...parts) => core2.info(parts.map(String).join(" "))
+  );
+  const review = text2.trim() || "_The reviewer returned an empty response._";
+  const { html_url } = await client.postComment(owner, repo, prNumber, review);
+  core2.info(`Posted review: ${html_url}`);
 }
 run().catch((err) => {
-  core.setFailed(err instanceof Error ? err.message : String(err));
+  core2.setFailed(err instanceof Error ? err.message : String(err));
 });
 /*! Bundled license information:
 

@@ -2,6 +2,22 @@ import { readFileSync } from 'node:fs'
 import * as core from '@actions/core'
 import { OpenRouterAdapter } from './providers/openrouter'
 import { GitHubClient } from './github/client'
+import { get as getTool, execute as runTool } from './tools/registry'
+import { resolveTemplate, buildReviewPrompt } from './reviewPrompt'
+import type { ToolDefinition } from './shared/types'
+
+// Read-only tool registrations (side effects).
+import './tools/filesystem'
+import './tools/grep'
+
+// The review agent's whole capability surface — read and search the checked-out
+// tree. No write, no execute. Kept explicit so nothing else can leak in.
+const REVIEW_TOOLS = [
+  'filesystem:read_file',
+  'filesystem:list_dir',
+  'filesystem:find_files',
+  'grep',
+]
 
 interface RepoCoords {
   owner: string
@@ -43,8 +59,16 @@ function resolvePrNumber(): number | undefined {
 }
 
 async function run(): Promise<void> {
-  const openRouterKey = core.getInput('open_router_key', { required: true })
+  // Fork PRs withhold secrets, so the key input renders empty — skip gracefully
+  // rather than failing. The workflow, not this action, gates trust.
+  const openRouterKey = core.getInput('open_router_key')
+  if (!openRouterKey) {
+    core.info('No OpenRouter API key available — skipping review (expected on fork pull requests).')
+    return
+  }
+
   const model = core.getInput('model_id') || 'z-ai/glm-5.2'
+  const maxIterations = Number(core.getInput('max_iterations') || '50')
   const token = core.getInput('github_token') || process.env.GITHUB_TOKEN
   if (!token) throw new Error('No github_token provided and GITHUB_TOKEN is not set')
 
@@ -57,21 +81,32 @@ async function run(): Promise<void> {
     )
   }
 
-  core.info(`Reviewing ${owner}/${repo}#${prNumber} with model ${model}`)
+  const workDir = process.env.GITHUB_WORKSPACE || process.cwd()
+  core.info(`Reviewing ${owner}/${repo}#${prNumber} with model ${model} (workDir: ${workDir})`)
 
-  // Slice 01 — walking skeleton: one model call, posted back to the PR. No diff,
-  // no tools, no real review yet (slice 02).
-  const adapter = new OpenRouterAdapter()
-  const prompt =
-    `You are an AI pull request reviewer connecting for the first time to the repository ` +
-    `"${owner}/${repo}" (pull request #${prNumber}). In two short sentences, confirm you are ` +
-    `connected and name the repository. Do not invent any review findings yet.`
-
-  const text = await adapter.generate({ apiKey: openRouterKey }, model, prompt)
+  const toolDefs = REVIEW_TOOLS.map(getTool).filter((t): t is ToolDefinition => t !== undefined)
 
   const client = new GitHubClient(token)
-  const { html_url } = await client.postComment(owner, repo, prNumber, text)
-  core.info(`Posted comment: ${html_url}`)
+  const diff = await client.getDiff(owner, repo, prNumber)
+
+  const template = resolveTemplate(workDir)
+  const prompt = buildReviewPrompt(template, diff, { owner, repo, prNumber })
+
+  const adapter = new OpenRouterAdapter()
+  const { text } = await adapter.agentRun(
+    { apiKey: openRouterKey },
+    model,
+    prompt,
+    toolDefs,
+    (name, args) => runTool(name, args, { workDir }),
+    maxIterations,
+    undefined,
+    (...parts: unknown[]) => core.info(parts.map(String).join(' ')),
+  )
+
+  const review = text.trim() || '_The reviewer returned an empty response._'
+  const { html_url } = await client.postComment(owner, repo, prNumber, review)
+  core.info(`Posted review: ${html_url}`)
 }
 
 run().catch((err) => {
