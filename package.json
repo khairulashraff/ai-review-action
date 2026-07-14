@@ -1,0 +1,24 @@
+{
+  "author": "@khairulashraff",
+  "name": "ai-review-action",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Agentic PR review GitHub Action powered by OpenRouter",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "check-dist": "npm run build && git diff --exit-code --stat -- dist/"
+  },
+  "dependencies": {
+    "@actions/core": "^1.11.1",
+    "@octokit/rest": "^22.0.1",
+    "@openrouter/ai-sdk-provider": "^2.10.0",
+    "ai": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.3"
+  }
+}

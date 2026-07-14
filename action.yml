@@ -1,0 +1,27 @@
+name: "AI PR Review (OpenRouter)"
+description: "Agentic, whole-repo-aware pull request review powered by any OpenRouter model."
+author: "Khairul Ashraff"
+
+inputs:
+  open_router_key:
+    description: "OpenRouter API key."
+    required: true
+  model_id:
+    description: "OpenRouter model id to run the review with."
+    required: false
+    default: "z-ai/glm-5.2"
+  max_iterations:
+    description: "Maximum agent tool-call iterations per review."
+    required: false
+    default: "50"
+  pr_number:
+    description: "Pull request number to review. Defaults to the number resolved from the triggering event."
+    required: false
+  github_token:
+    description: "Token used to read the PR and post the review comment."
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: "node20"
+  main: "dist/index.js"

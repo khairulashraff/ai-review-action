@@ -1,0 +1,23 @@
+# Sample consumer workflow. Copy into a repo's .github/workflows/.
+# This action does not decide *when* to run — the workflow owns triggering.
+name: AI PR Review
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: khairulashraff/ai-review-action@v1
+        # For a self-test inside this repo, replace the line above with: uses: ./
+        with:
+          open_router_key: ${{ secrets.OPENROUTER_API_KEY }}
+          # model_id: z-ai/glm-5.2   # optional; any OpenRouter model id

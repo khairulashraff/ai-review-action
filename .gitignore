@@ -1,0 +1,7 @@
+.issues
+node_modules/
+*.log
+.env
+.DS_Store
+
+# dist/ is intentionally committed — a Node action runs dist/index.js directly.
