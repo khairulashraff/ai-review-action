@@ -91,6 +91,9 @@ async function run(): Promise<void> {
 
   const template = resolveTemplate(workDir)
   const prompt = buildReviewPrompt(template, diff, { owner, repo, prNumber })
+  // Log the review instructions only — never the diff (large diffs would flood
+  // the log). Retrievable by setting the ACTIONS_STEP_DEBUG secret to true.
+  core.debug(`Review instructions sent to the model (diff omitted):\n${template}`)
 
   const adapter = new OpenRouterAdapter()
   const { text } = await adapter.agentRun(

@@ -12,10 +12,16 @@ export function resolveTemplate(workDir: string): string {
   if (promptFile) {
     const abs = withinWorkDir(promptFile, workDir)
     if (!abs) throw new Error(`prompt_file is outside the repository: ${promptFile}`)
-    return readFileSync(abs, 'utf-8')
+    const content = readFileSync(abs, 'utf-8')
+    core.info(`Review instructions: custom prompt_file "${promptFile}" (${content.length} chars).`)
+    return content
   }
   const inline = core.getInput('prompt')
-  if (inline) return inline
+  if (inline) {
+    core.info(`Review instructions: custom inline "prompt" input (${inline.length} chars).`)
+    return inline
+  }
+  core.info('Review instructions: built-in default template (no prompt/prompt_file override given).')
   return DEFAULT_REVIEW
 }
 
