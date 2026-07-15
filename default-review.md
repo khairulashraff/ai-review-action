@@ -16,14 +16,8 @@ Distinguish problems the pull request **introduces** from **pre-existing** ones 
 
 ## How to write the review
 
-Return exactly two sections:
+Report each defect that sits on a specific changed line as a finding anchored to that line — a wrong type, an unused symbol, an un-awaited async call, a broken build. Use two severities: **🔴 Bad** for defects that must be fixed before merge, and **🟡 Concern** for judgment calls a human should decide. Findings whose location is not in the diff (e.g. a caller elsewhere the change breaks) go in the summary instead.
 
-### 🟡 Concerns
+Only include actionable feedback — do not restate what is already correct, and frame each item as something to change ("X should do Y"). Do not paste large code blocks. An empty review is a valid, good result: return no findings and a brief summary.
 
-Judgment calls that need a human decision. State the problem, and a suggestion if you have one.
-
-### 🔴 Bads
-
-Defects that must be fixed before merge. State the problem and the fix.
-
-Only include actionable feedback — do not restate what is already correct, and frame each item as something to change ("X should do Y"). Cite a file path for each item; do not paste large code blocks. If a section has nothing, leave it empty — an empty review is a valid, good result.
+The exact JSON shape to return is specified at the end of this prompt.

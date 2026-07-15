@@ -4,6 +4,8 @@ import { OpenRouterAdapter } from './providers/openrouter'
 import { GitHubClient } from './github/client'
 import { get as getTool, execute as runTool } from './tools/registry'
 import { resolveTemplate, buildReviewPrompt } from './reviewPrompt'
+import { parseDiff } from './diff'
+import { parseReviewOutput, partitionFindings, buildSummaryBody } from './review'
 import type { ToolDefinition } from './shared/types'
 
 // Read-only tool registrations (side effects).
@@ -88,9 +90,10 @@ async function run(): Promise<void> {
 
   const client = new GitHubClient(token)
   const diff = await client.getDiff(owner, repo, prNumber)
+  const parsed = parseDiff(diff)
 
   const template = resolveTemplate(workDir)
-  const prompt = buildReviewPrompt(template, diff, { owner, repo, prNumber })
+  const prompt = buildReviewPrompt(template, parsed.annotated, { owner, repo, prNumber })
   // Log the review instructions only — never the diff (large diffs would flood
   // the log). Retrievable by setting the ACTIONS_STEP_DEBUG secret to true.
   core.debug(`Review instructions sent to the model (diff omitted):\n${template}`)
@@ -107,8 +110,26 @@ async function run(): Promise<void> {
     (...parts: unknown[]) => core.info(parts.map(String).join(' ')),
   )
 
-  const review = text.trim() || '_The reviewer returned an empty response._'
-  const { html_url } = await client.postComment(owner, repo, prNumber, review)
+  const output = parseReviewOutput(text)
+
+  // If the model didn't return parseable structured output, don't lose the
+  // review — post whatever text came back as a plain summary comment.
+  if (!output) {
+    core.warning('Model output was not parseable structured JSON — posting it as a plain comment.')
+    const review = text.trim() || '_The reviewer returned an empty response._'
+    const { html_url } = await client.postComment(owner, repo, prNumber, review)
+    core.info(`Posted review: ${html_url}`)
+    return
+  }
+
+  const { comments, overflow } = partitionFindings(output.findings, parsed)
+  const body =
+    buildSummaryBody(output.summary, overflow) || '_No issues found._'
+  core.info(
+    `Review: ${comments.length} inline comment(s), ${overflow.length} folded into the summary.`,
+  )
+
+  const { html_url } = await client.createReview(owner, repo, prNumber, body, comments)
   core.info(`Posted review: ${html_url}`)
 }
 

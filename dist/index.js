@@ -59003,6 +59003,20 @@ var GitHubClient = class {
       return { html_url: data.html_url };
     });
   }
+  // Posts a single grouped review: a summary body plus inline comments anchored
+  // to diff lines. `event: COMMENT` means the bot comments without approving or
+  // blocking the merge. The comments array is atomic — every anchor must be
+  // valid (the caller validates against the parsed diff first) or GitHub 422s
+  // the whole call.
+  async createReview(owner, repo, prNumber, body, comments) {
+    return this.withErrorHandling(async () => {
+      const { data } = await this.octokit.request(
+        "POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews",
+        { owner, repo, pull_number: prNumber, event: "COMMENT", body, comments }
+      );
+      return { html_url: data.html_url };
+    });
+  }
   async getDiff(owner, repo, prNumber) {
     return this.withErrorHandling(async () => {
       const { data } = await this.octokit.request("GET /repos/{owner}/{repo}/pulls/{pull_number}", {
@@ -59219,7 +59233,7 @@ register2(
 );
 
 // default-review.md
-var default_review_default = "You are reviewing a GitHub pull request.\n\nVerify your conclusions against the actual code in the repository \u2014 read files and search the tree; do not judge from the diff alone. A change can ripple beyond the lines it touches, so check its callers, the types and helpers it depends on, and related code elsewhere. Use the diff to see what changed and where to look, then use your tools to confirm.\n\nYou have read-only tools: read any file, list directories, find files by name, and search the repository by regular expression (grep). You cannot run commands or modify anything.\n\n## What to check\n\n- **Correctness** \u2014 logic, state and side effects, error handling; no broken builds or type errors.\n- **Code quality** \u2014 properly typed (no loose `any`), reuse over duplication, consistent with the surrounding patterns.\n- **Style** \u2014 matches the codebase's own conventions (naming, file/module structure, import order).\n- **Scope** \u2014 the change does what it should, with no unrelated churn.\n- **Secrets** \u2014 flag any committed credential or `.env`-style file.\n\nDistinguish problems the pull request **introduces** from **pre-existing** ones (a line that isn't in the added set is pre-existing).\n\n## How to write the review\n\nReturn exactly two sections:\n\n### \u{1F7E1} Concerns\n\nJudgment calls that need a human decision. State the problem, and a suggestion if you have one.\n\n### \u{1F534} Bads\n\nDefects that must be fixed before merge. State the problem and the fix.\n\nOnly include actionable feedback \u2014 do not restate what is already correct, and frame each item as something to change (\"X should do Y\"). Cite a file path for each item; do not paste large code blocks. If a section has nothing, leave it empty \u2014 an empty review is a valid, good result.\n";
+var default_review_default = "You are reviewing a GitHub pull request.\n\nVerify your conclusions against the actual code in the repository \u2014 read files and search the tree; do not judge from the diff alone. A change can ripple beyond the lines it touches, so check its callers, the types and helpers it depends on, and related code elsewhere. Use the diff to see what changed and where to look, then use your tools to confirm.\n\nYou have read-only tools: read any file, list directories, find files by name, and search the repository by regular expression (grep). You cannot run commands or modify anything.\n\n## What to check\n\n- **Correctness** \u2014 logic, state and side effects, error handling; no broken builds or type errors.\n- **Code quality** \u2014 properly typed (no loose `any`), reuse over duplication, consistent with the surrounding patterns.\n- **Style** \u2014 matches the codebase's own conventions (naming, file/module structure, import order).\n- **Scope** \u2014 the change does what it should, with no unrelated churn.\n- **Secrets** \u2014 flag any committed credential or `.env`-style file.\n\nDistinguish problems the pull request **introduces** from **pre-existing** ones (a line that isn't in the added set is pre-existing).\n\n## How to write the review\n\nReport each defect that sits on a specific changed line as a finding anchored to that line \u2014 a wrong type, an unused symbol, an un-awaited async call, a broken build. Use two severities: **\u{1F534} Bad** for defects that must be fixed before merge, and **\u{1F7E1} Concern** for judgment calls a human should decide. Findings whose location is not in the diff (e.g. a caller elsewhere the change breaks) go in the summary instead.\n\nOnly include actionable feedback \u2014 do not restate what is already correct, and frame each item as something to change (\"X should do Y\"). Do not paste large code blocks. An empty review is a valid, good result: return no findings and a brief summary.\n\nThe exact JSON shape to return is specified at the end of this prompt.\n";
 
 // src/reviewPrompt.ts
 var DEFAULT_REVIEW = default_review_default;
@@ -59240,7 +59254,7 @@ function resolveTemplate(workDir) {
   core.info("Review instructions: built-in default template (no prompt/prompt_file override given).");
   return DEFAULT_REVIEW;
 }
-function buildReviewPrompt(template, diff, meta3) {
+function buildReviewPrompt(template, annotatedDiff, meta3) {
   return `${template}
 
 ---
@@ -59248,13 +59262,189 @@ function buildReviewPrompt(template, diff, meta3) {
 Repository: ${meta3.owner}/${meta3.repo}
 Pull request: #${meta3.prNumber}
 
-Read and search the repository with your tools as needed to verify. Here is the unified diff of the pull request:
+Read and search the repository with your tools as needed to verify. Below is the pull request diff. Each changed line is prefixed with its line number in the new file (the RIGHT side) and a \` \u2502 \` separator; removed lines have no number:
 
-\`\`\`diff
-` + diff + `
+\`\`\`
+` + annotatedDiff + "\n```\n\n" + OUTPUT_CONTRACT;
+}
+var OUTPUT_CONTRACT = `## Output format
+
+Respond with a single JSON object and nothing else, in a \`\`\`json code block:
+
+\`\`\`json
+{
+  "summary": "Markdown overview of the review. Empty string if there is nothing to say.",
+  "findings": [
+    {
+      "path": "src/foo.ts",
+      "line": 42,
+      "side": "RIGHT",
+      "severity": "\u{1F534} Bad" ,
+      "body": "What is wrong and how to fix it. Markdown."
+    }
+  ]
+}
 \`\`\`
 
-Write your review now.`;
+Rules for findings:
+- A finding becomes an inline comment on that exact line, so prefer a finding over
+  mentioning the location in prose whenever the problem sits on a specific line
+  (e.g. an unused symbol, an un-awaited async call, a wrong type).
+- \`line\` MUST be a line number shown in the diff above. For an added or unchanged
+  line use "side": "RIGHT" and its shown number; for a removed line use
+  "side": "LEFT". A finding whose location is not in the diff must go in the
+  \`summary\`, not in \`findings\`.
+- \`severity\` is a short label such as "\u{1F534} Bad" or "\u{1F7E1} Concern".
+- Only report actionable problems the pull request introduces. If there is nothing
+  to flag, return an empty \`findings\` array and a brief \`summary\`.`;
+
+// src/diff.ts
+function anchorKey(side, line) {
+  return `${side}:${line}`;
+}
+function stripPrefix(p) {
+  if (p.startsWith("a/") || p.startsWith("b/")) return p.slice(2);
+  return p;
+}
+function parseDiff(diff) {
+  const anchors = /* @__PURE__ */ new Map();
+  const out = [];
+  const lines = diff.split("\n");
+  let path;
+  let oldPath;
+  let newLine = 0;
+  let oldLine = 0;
+  const add = (side, line) => {
+    if (!path) return;
+    let set2 = anchors.get(path);
+    if (!set2) {
+      set2 = /* @__PURE__ */ new Set();
+      anchors.set(path, set2);
+    }
+    set2.add(anchorKey(side, line));
+  };
+  for (const raw of lines) {
+    if (raw.startsWith("diff --git")) {
+      path = void 0;
+      oldPath = void 0;
+      continue;
+    }
+    if (raw.startsWith("--- ")) {
+      const p = raw.slice(4).trim();
+      oldPath = p === "/dev/null" ? void 0 : stripPrefix(p);
+      continue;
+    }
+    if (raw.startsWith("+++ ")) {
+      const p = raw.slice(4).trim();
+      path = p === "/dev/null" ? oldPath : stripPrefix(p);
+      if (path) out.push(`
+### ${path}`);
+      continue;
+    }
+    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/.exec(raw);
+    if (hunk) {
+      oldLine = parseInt(hunk[1], 10);
+      newLine = parseInt(hunk[2], 10);
+      if (path) out.push(`@@${hunk[3] ? ` ${hunk[3].trim()}` : ""}`);
+      continue;
+    }
+    if (!path) continue;
+    if (raw.startsWith("+")) {
+      add("RIGHT", newLine);
+      out.push(`${String(newLine).padStart(6)} \u2502 +${raw.slice(1)}`);
+      newLine++;
+    } else if (raw.startsWith("-")) {
+      add("LEFT", oldLine);
+      out.push(`${" ".repeat(6)} \u2502 -${raw.slice(1)}`);
+      oldLine++;
+    } else if (raw.startsWith("\\")) {
+      continue;
+    } else if (raw === "") {
+      continue;
+    } else {
+      const text2 = raw.startsWith(" ") ? raw.slice(1) : raw;
+      add("RIGHT", newLine);
+      add("LEFT", oldLine);
+      out.push(`${String(newLine).padStart(6)} \u2502  ${text2}`);
+      newLine++;
+      oldLine++;
+    }
+  }
+  return { anchors, annotated: out.join("\n").trim() };
+}
+
+// src/review.ts
+function parseReviewOutput(text2) {
+  const candidate = extractJsonObject(text2);
+  if (!candidate) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(candidate);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const obj = parsed;
+  const summary = typeof obj.summary === "string" ? obj.summary : "";
+  const rawFindings = Array.isArray(obj.findings) ? obj.findings : [];
+  const findings = [];
+  for (const f of rawFindings) {
+    if (typeof f !== "object" || f === null) continue;
+    const r = f;
+    const path = typeof r.path === "string" ? r.path : void 0;
+    const line = typeof r.line === "number" ? r.line : Number(r.line);
+    const body = typeof r.body === "string" ? r.body : void 0;
+    if (!path || !Number.isInteger(line) || line <= 0 || !body) continue;
+    const side = r.side === "LEFT" ? "LEFT" : "RIGHT";
+    const severity = typeof r.severity === "string" ? r.severity : void 0;
+    findings.push({ path, line, side, severity, body });
+  }
+  if (!summary && findings.length === 0) return null;
+  return { summary, findings };
+}
+function extractJsonObject(text2) {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/gi;
+  let match;
+  let lastFence;
+  while ((match = fenced.exec(text2)) !== null) {
+    const inner = match[1].trim();
+    if (inner.startsWith("{")) lastFence = inner;
+  }
+  if (lastFence) return lastFence;
+  const start = text2.indexOf("{");
+  const end = text2.lastIndexOf("}");
+  if (start !== -1 && end > start) return text2.slice(start, end + 1);
+  return void 0;
+}
+function partitionFindings(findings, diff) {
+  const comments = [];
+  const overflow = [];
+  for (const f of findings) {
+    const set2 = diff.anchors.get(f.path);
+    if (set2 && set2.has(anchorKey(f.side, f.line))) {
+      comments.push({ path: f.path, line: f.line, side: f.side, body: commentBody(f) });
+    } else {
+      overflow.push(f);
+    }
+  }
+  return { comments, overflow };
+}
+function commentBody(f) {
+  return f.severity ? `**${f.severity}** \u2014 ${f.body}` : f.body;
+}
+function buildSummaryBody(summary, overflow) {
+  const parts = [];
+  if (summary.trim()) parts.push(summary.trim());
+  if (overflow.length > 0) {
+    const items = overflow.map((f) => {
+      const sev = f.severity ? `**${f.severity}** ` : "";
+      return `- ${sev}\`${f.path}:${f.line}\` \u2014 ${f.body}`;
+    }).join("\n");
+    parts.push(`#### Additional findings (outside the diff)
+
+${items}`);
+  }
+  return parts.join("\n\n").trim();
 }
 
 // src/tools/grep.ts
@@ -59414,8 +59604,9 @@ async function run() {
   const toolDefs = REVIEW_TOOLS.map(get).filter((t) => t !== void 0);
   const client = new GitHubClient(token);
   const diff = await client.getDiff(owner, repo, prNumber);
+  const parsed = parseDiff(diff);
   const template = resolveTemplate(workDir);
-  const prompt = buildReviewPrompt(template, diff, { owner, repo, prNumber });
+  const prompt = buildReviewPrompt(template, parsed.annotated, { owner, repo, prNumber });
   core2.debug(`Review instructions sent to the model (diff omitted):
 ${template}`);
   const adapter = new OpenRouterAdapter();
@@ -59429,8 +59620,20 @@ ${template}`);
     void 0,
     (...parts) => core2.info(parts.map(String).join(" "))
   );
-  const review = text2.trim() || "_The reviewer returned an empty response._";
-  const { html_url } = await client.postComment(owner, repo, prNumber, review);
+  const output = parseReviewOutput(text2);
+  if (!output) {
+    core2.warning("Model output was not parseable structured JSON \u2014 posting it as a plain comment.");
+    const review = text2.trim() || "_The reviewer returned an empty response._";
+    const { html_url: html_url2 } = await client.postComment(owner, repo, prNumber, review);
+    core2.info(`Posted review: ${html_url2}`);
+    return;
+  }
+  const { comments, overflow } = partitionFindings(output.findings, parsed);
+  const body = buildSummaryBody(output.summary, overflow) || "_No issues found._";
+  core2.info(
+    `Review: ${comments.length} inline comment(s), ${overflow.length} folded into the summary.`
+  );
+  const { html_url } = await client.createReview(owner, repo, prNumber, body, comments);
   core2.info(`Posted review: ${html_url}`);
 }
 run().catch((err) => {

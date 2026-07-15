@@ -60,6 +60,27 @@ export class GitHubClient {
     })
   }
 
+  // Posts a single grouped review: a summary body plus inline comments anchored
+  // to diff lines. `event: COMMENT` means the bot comments without approving or
+  // blocking the merge. The comments array is atomic — every anchor must be
+  // valid (the caller validates against the parsed diff first) or GitHub 422s
+  // the whole call.
+  async createReview(
+    owner: string,
+    repo: string,
+    prNumber: number,
+    body: string,
+    comments: Array<{ path: string; line: number; side: 'LEFT' | 'RIGHT'; body: string }>,
+  ): Promise<{ html_url: string }> {
+    return this.withErrorHandling(async () => {
+      const { data } = await this.octokit.request(
+        'POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews',
+        { owner, repo, pull_number: prNumber, event: 'COMMENT', body, comments },
+      )
+      return { html_url: data.html_url }
+    })
+  }
+
   async getDiff(owner: string, repo: string, prNumber: number): Promise<string> {
     return this.withErrorHandling(async () => {
       const { data } = await this.octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {

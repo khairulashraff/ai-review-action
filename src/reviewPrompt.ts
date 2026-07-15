@@ -25,22 +25,57 @@ export function resolveTemplate(workDir: string): string {
   return DEFAULT_REVIEW
 }
 
-// Assembles the full prompt: the review instructions, the PR coordinates, and the
-// unified diff as the anchor the agent navigates from.
+// Assembles the full prompt: the review instructions, the PR coordinates, the
+// line-numbered diff the agent navigates from, and the structured-output contract
+// that lets findings be posted as inline comments.
 export function buildReviewPrompt(
   template: string,
-  diff: string,
+  annotatedDiff: string,
   meta: { owner: string; repo: string; prNumber: number },
 ): string {
   return (
     `${template}\n\n---\n\n` +
     `Repository: ${meta.owner}/${meta.repo}\n` +
     `Pull request: #${meta.prNumber}\n\n` +
-    `Read and search the repository with your tools as needed to verify. ` +
-    `Here is the unified diff of the pull request:\n\n` +
-    '```diff\n' +
-    diff +
+    `Read and search the repository with your tools as needed to verify. Below is the ` +
+    `pull request diff. Each changed line is prefixed with its line number in the new ` +
+    `file (the RIGHT side) and a \` │ \` separator; removed lines have no number:\n\n` +
+    '```\n' +
+    annotatedDiff +
     '\n```\n\n' +
-    `Write your review now.`
+    OUTPUT_CONTRACT
   )
 }
+
+// Appended after the (user-overridable) template so structured output is enforced
+// regardless of which instructions are in use.
+const OUTPUT_CONTRACT = `## Output format
+
+Respond with a single JSON object and nothing else, in a \`\`\`json code block:
+
+\`\`\`json
+{
+  "summary": "Markdown overview of the review. Empty string if there is nothing to say.",
+  "findings": [
+    {
+      "path": "src/foo.ts",
+      "line": 42,
+      "side": "RIGHT",
+      "severity": "🔴 Bad" ,
+      "body": "What is wrong and how to fix it. Markdown."
+    }
+  ]
+}
+\`\`\`
+
+Rules for findings:
+- A finding becomes an inline comment on that exact line, so prefer a finding over
+  mentioning the location in prose whenever the problem sits on a specific line
+  (e.g. an unused symbol, an un-awaited async call, a wrong type).
+- \`line\` MUST be a line number shown in the diff above. For an added or unchanged
+  line use "side": "RIGHT" and its shown number; for a removed line use
+  "side": "LEFT". A finding whose location is not in the diff must go in the
+  \`summary\`, not in \`findings\`.
+- \`severity\` is a short label such as "🔴 Bad" or "🟡 Concern".
+- Only report actionable problems the pull request introduces. If there is nothing
+  to flag, return an empty \`findings\` array and a brief \`summary\`.`
