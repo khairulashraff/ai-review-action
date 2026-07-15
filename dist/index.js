@@ -59233,7 +59233,7 @@ register2(
 );
 
 // default-review.md
-var default_review_default = "You are reviewing a GitHub pull request.\n\nVerify your conclusions against the actual code in the repository \u2014 read files and search the tree; do not judge from the diff alone. A change can ripple beyond the lines it touches, so check its callers, the types and helpers it depends on, and related code elsewhere. Use the diff to see what changed and where to look, then use your tools to confirm.\n\nYou have read-only tools: read any file, list directories, find files by name, and search the repository by regular expression (grep). You cannot run commands or modify anything.\n\n## What to check\n\n- **Correctness** \u2014 logic, state and side effects, error handling; no broken builds or type errors.\n- **Code quality** \u2014 properly typed (no loose `any`), reuse over duplication, consistent with the surrounding patterns.\n- **Style** \u2014 matches the codebase's own conventions (naming, file/module structure, import order).\n- **Scope** \u2014 the change does what it should, with no unrelated churn.\n- **Secrets** \u2014 flag any committed credential or `.env`-style file.\n\nDistinguish problems the pull request **introduces** from **pre-existing** ones (a line that isn't in the added set is pre-existing).\n\n## How to write the review\n\nReport each defect that sits on a specific changed line as a finding anchored to that line \u2014 a wrong type, an unused symbol, an un-awaited async call, a broken build. Use two severities: **\u{1F534} Bad** for defects that must be fixed before merge, and **\u{1F7E1} Concern** for judgment calls a human should decide. Findings whose location is not in the diff (e.g. a caller elsewhere the change breaks) go in the summary instead.\n\nOnly include actionable feedback \u2014 do not restate what is already correct, and frame each item as something to change (\"X should do Y\"). Do not paste large code blocks. An empty review is a valid, good result: return no findings and a brief summary.\n\nThe exact JSON shape to return is specified at the end of this prompt.\n";
+var default_review_default = "You are reviewing a GitHub pull request.\n\nVerify your conclusions against the actual code in the repository \u2014 read files and search the tree; do not judge from the diff alone. A change can ripple beyond the lines it touches, so check its callers, the types and helpers it depends on, and related code elsewhere. Use the diff to see what changed and where to look, then use your tools to confirm.\n\nYou have read-only tools: read any file, list directories, find files by name, and search the repository by regular expression (grep). You cannot run commands or modify anything.\n\n## What to check\n\n- **Correctness** \u2014 logic, state and side effects, error handling; no broken builds or type errors.\n- **Code quality** \u2014 properly typed (no loose `any`), reuse over duplication, consistent with the surrounding patterns.\n- **Style** \u2014 matches the codebase's own conventions (naming, file/module structure, import order).\n- **Scope** \u2014 the change does what it should, with no unrelated churn.\n- **Secrets** \u2014 flag any committed credential or `.env`-style file.\n\nDistinguish problems the pull request **introduces** from **pre-existing** ones (a line that isn't in the added set is pre-existing).\n\n## How to write the review\n\nReport each defect that sits on a specific changed line as a finding anchored to that line \u2014 a wrong type, an unused symbol, an un-awaited async call, a broken build. Use two severities: **\u{1F534} Bad** for defects that must be fixed before merge, and **\u{1F7E1} Concern** for judgment calls a human should decide.\n\nSome issues have no changed line to anchor to \u2014 a required file or doc that was never added, a caller elsewhere the change breaks, an overall verdict. Raise those in the summary, still labelled with their severity. Being off-diff does not lower severity: a merge blocker is a \u{1F534} Bad whether it lands on a line or in the summary.\n\nOnly include actionable feedback \u2014 do not restate what is already correct, and frame each item as something to change (\"X should do Y\"). Do not paste large code blocks. An empty review is a valid, good result: return no findings and a brief summary.\n\nThe exact JSON shape to return is specified at the end of this prompt.\n";
 
 // src/reviewPrompt.ts
 var DEFAULT_REVIEW = default_review_default;
@@ -59273,7 +59273,7 @@ Respond with a single JSON object and nothing else, in a \`\`\`json code block:
 
 \`\`\`json
 {
-  "summary": "Markdown overview of the review. Empty string if there is nothing to say.",
+  "summary": "Markdown overview, plus any \u{1F534} Bad or \u{1F7E1} Concern that is not tied to a specific changed line (raise it here, labelled with its severity). Empty string only if there is nothing to say.",
   "findings": [
     {
       "path": "src/foo.ts",
@@ -59296,7 +59296,15 @@ Rules for findings:
   \`summary\`, not in \`findings\`.
 - \`severity\` is a short label such as "\u{1F534} Bad" or "\u{1F7E1} Concern".
 - Only report actionable problems the pull request introduces. If there is nothing
-  to flag, return an empty \`findings\` array and a brief \`summary\`.`;
+  to flag, return an empty \`findings\` array and a brief \`summary\`.
+
+Rules for the summary:
+- Raise anything that isn't pinned to one changed line here: a merge-blocking
+  \u{1F534} Bad with no diff line (e.g. a required doc or file that was not added), a
+  break in a caller elsewhere, or your overall verdict. Label each item with its
+  severity, the same \u{1F534} Bad / \u{1F7E1} Concern you use in findings.
+- Being off-diff does not lower severity. An unmet requirement is still a \u{1F534} Bad
+  even though it can only live in the summary, never as an inline comment.`;
 
 // src/diff.ts
 function anchorKey(side, line) {

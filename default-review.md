@@ -16,7 +16,9 @@ Distinguish problems the pull request **introduces** from **pre-existing** ones 
 
 ## How to write the review
 
-Report each defect that sits on a specific changed line as a finding anchored to that line — a wrong type, an unused symbol, an un-awaited async call, a broken build. Use two severities: **🔴 Bad** for defects that must be fixed before merge, and **🟡 Concern** for judgment calls a human should decide. Findings whose location is not in the diff (e.g. a caller elsewhere the change breaks) go in the summary instead.
+Report each defect that sits on a specific changed line as a finding anchored to that line — a wrong type, an unused symbol, an un-awaited async call, a broken build. Use two severities: **🔴 Bad** for defects that must be fixed before merge, and **🟡 Concern** for judgment calls a human should decide.
+
+Some issues have no changed line to anchor to — a required file or doc that was never added, a caller elsewhere the change breaks, an overall verdict. Raise those in the summary, still labelled with their severity. Being off-diff does not lower severity: a merge blocker is a 🔴 Bad whether it lands on a line or in the summary.
 
 Only include actionable feedback — do not restate what is already correct, and frame each item as something to change ("X should do Y"). Do not paste large code blocks. An empty review is a valid, good result: return no findings and a brief summary.
 

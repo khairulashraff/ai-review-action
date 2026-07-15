@@ -55,7 +55,7 @@ Respond with a single JSON object and nothing else, in a \`\`\`json code block:
 
 \`\`\`json
 {
-  "summary": "Markdown overview of the review. Empty string if there is nothing to say.",
+  "summary": "Markdown overview, plus any 🔴 Bad or 🟡 Concern that is not tied to a specific changed line (raise it here, labelled with its severity). Empty string only if there is nothing to say.",
   "findings": [
     {
       "path": "src/foo.ts",
@@ -78,4 +78,12 @@ Rules for findings:
   \`summary\`, not in \`findings\`.
 - \`severity\` is a short label such as "🔴 Bad" or "🟡 Concern".
 - Only report actionable problems the pull request introduces. If there is nothing
-  to flag, return an empty \`findings\` array and a brief \`summary\`.`
+  to flag, return an empty \`findings\` array and a brief \`summary\`.
+
+Rules for the summary:
+- Raise anything that isn't pinned to one changed line here: a merge-blocking
+  🔴 Bad with no diff line (e.g. a required doc or file that was not added), a
+  break in a caller elsewhere, or your overall verdict. Label each item with its
+  severity, the same 🔴 Bad / 🟡 Concern you use in findings.
+- Being off-diff does not lower severity. An unmet requirement is still a 🔴 Bad
+  even though it can only live in the summary, never as an inline comment.`
