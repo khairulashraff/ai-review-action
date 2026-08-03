@@ -58,7 +58,10 @@ function walkFiles(dir: string, root: string): string[] {
 register(
   {
     name: 'filesystem:read_file',
-    description: 'Read the contents of a file in the repository',
+    description:
+      'Read the contents of a file in the repository. Each output line is prefixed with ' +
+      'its 1-based line number and a " │ " separator (the prefix is not part of the file). ' +
+      'Cite these line numbers verbatim — never count lines yourself.',
     inputSchema: {
       path: { type: 'string', description: 'Path relative to the repository root', required: true },
     },
@@ -75,7 +78,14 @@ register(
           output: `ERROR: File too large to read whole (${size} bytes). Use grep to search it instead.`,
         }
       }
-      return { ok: true, output: readFileSync(abs, 'utf-8') }
+      // Same "  123 │ " format as the annotated diff in the prompt, so every line
+      // number the model sees agrees and it never has to count lines itself —
+      // miscounted anchors were how inline comments drifted off their target line.
+      const numbered = readFileSync(abs, 'utf-8')
+        .split('\n')
+        .map((line, i) => `${String(i + 1).padStart(6)} │ ${line}`)
+        .join('\n')
+      return { ok: true, output: numbered }
     } catch (err) {
       return { ok: false, output: `ERROR: Could not read file: ${String(err)}` }
     }

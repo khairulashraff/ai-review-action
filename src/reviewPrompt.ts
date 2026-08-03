@@ -37,8 +37,9 @@ export function buildReviewPrompt(
     `${template}\n\n---\n\n` +
     `Repository: ${meta.owner}/${meta.repo}\n` +
     `Pull request: #${meta.prNumber}\n\n` +
-    `Read and search the repository with your tools as needed to verify. Below is the ` +
-    `pull request diff. Each changed line is prefixed with its line number in the new ` +
+    `Read and search the repository with your tools as needed to verify — file reads ` +
+    `are prefixed with the same line numbers used here. Below is the pull request ` +
+    `diff. Each changed line is prefixed with its line number in the new ` +
     `file (the RIGHT side) and a \` │ \` separator; removed lines have no number:\n\n` +
     '```\n' +
     annotatedDiff +
@@ -60,6 +61,7 @@ Respond with a single JSON object and nothing else, in a \`\`\`json code block:
     {
       "path": "src/foo.ts",
       "line": 42,
+      "line_content": "const total = subtotal + tax",
       "side": "RIGHT",
       "severity": "🔴 Bad" ,
       "body": "What is wrong and how to fix it. Markdown."
@@ -72,10 +74,15 @@ Rules for findings:
 - A finding becomes an inline comment on that exact line, so prefer a finding over
   mentioning the location in prose whenever the problem sits on a specific line
   (e.g. an unused symbol, an un-awaited async call, a wrong type).
-- \`line\` MUST be a line number shown in the diff above. For an added or unchanged
-  line use "side": "RIGHT" and its shown number; for a removed line use
-  "side": "LEFT". A finding whose location is not in the diff must go in the
-  \`summary\`, not in \`findings\`.
+- \`line\` MUST be a line number shown in the diff above — copy it verbatim from the
+  number column (of the diff or a file read); never derive it by counting lines
+  yourself. For an added or unchanged line use "side": "RIGHT" and its shown
+  number; for a removed line use "side": "LEFT". A finding whose location is not
+  in the diff must go in the \`summary\`, not in \`findings\`.
+- \`line_content\` MUST be the source text of that exact line, copied verbatim
+  (without the line number and \`│\` prefix). It is checked against the diff: if it
+  doesn't match the cited \`line\`, the finding is re-anchored to the nearest
+  matching line, or moved to the \`summary\` when no nearby line matches.
 - \`severity\` is a short label such as "🔴 Bad" or "🟡 Concern".
 - Only report actionable problems the pull request introduces. If there is nothing
   to flag, return an empty \`findings\` array and a brief \`summary\`.

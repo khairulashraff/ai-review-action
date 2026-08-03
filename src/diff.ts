@@ -1,9 +1,11 @@
 // Parses a unified diff (as returned by the GitHub "diff" media type) into two
 // things the inline-review path needs:
 //
-//   1. `anchors` — the set of (path, line, side) an inline review comment may
-//      attach to. GitHub rejects (422) any comment on a line that isn't part of
-//      a diff hunk, so we validate every finding against this before posting.
+//   1. `anchors` — the (path, line, side) positions an inline review comment may
+//      attach to, each mapped to that line's source text. GitHub rejects (422)
+//      any comment on a line that isn't part of a diff hunk, so we validate every
+//      finding against this before posting; the stored text lets the finding's
+//      echoed `line_content` be checked (and drifted anchors corrected).
 //   2. `annotated` — the same hunks re-rendered with the real new-file line
 //      number on each added/context line, so the model can cite an exact,
 //      valid anchor instead of guessing a line number.
@@ -11,8 +13,8 @@
 export type Side = 'LEFT' | 'RIGHT'
 
 export interface ParsedDiff {
-  // path -> set of "RIGHT:123" / "LEFT:45" keys that are valid comment anchors.
-  anchors: Map<string, Set<string>>
+  // path -> ("RIGHT:123" / "LEFT:45" anchor key -> that line's source text).
+  anchors: Map<string, Map<string, string>>
   // Line-numbered rendering of every hunk, grouped by file, for the prompt.
   annotated: string
 }
@@ -28,7 +30,7 @@ function stripPrefix(p: string): string {
 }
 
 export function parseDiff(diff: string): ParsedDiff {
-  const anchors = new Map<string, Set<string>>()
+  const anchors = new Map<string, Map<string, string>>()
   const out: string[] = []
 
   const lines = diff.split('\n')
@@ -37,14 +39,14 @@ export function parseDiff(diff: string): ParsedDiff {
   let newLine = 0
   let oldLine = 0
 
-  const add = (side: Side, line: number) => {
+  const add = (side: Side, line: number, text: string) => {
     if (!path) return
-    let set = anchors.get(path)
-    if (!set) {
-      set = new Set<string>()
-      anchors.set(path, set)
+    let map = anchors.get(path)
+    if (!map) {
+      map = new Map<string, string>()
+      anchors.set(path, map)
     }
-    set.add(anchorKey(side, line))
+    map.set(anchorKey(side, line), text)
   }
 
   for (const raw of lines) {
@@ -76,11 +78,11 @@ export function parseDiff(diff: string): ParsedDiff {
     if (!path) continue
 
     if (raw.startsWith('+')) {
-      add('RIGHT', newLine)
+      add('RIGHT', newLine, raw.slice(1))
       out.push(`${String(newLine).padStart(6)} │ +${raw.slice(1)}`)
       newLine++
     } else if (raw.startsWith('-')) {
-      add('LEFT', oldLine)
+      add('LEFT', oldLine, raw.slice(1))
       out.push(`${' '.repeat(6)} │ -${raw.slice(1)}`)
       oldLine++
     } else if (raw.startsWith('\\')) {
@@ -94,8 +96,8 @@ export function parseDiff(diff: string): ParsedDiff {
     } else {
       // Context line (leading space, or a blank line inside a hunk).
       const text = raw.startsWith(' ') ? raw.slice(1) : raw
-      add('RIGHT', newLine)
-      add('LEFT', oldLine)
+      add('RIGHT', newLine, text)
+      add('LEFT', oldLine, text)
       out.push(`${String(newLine).padStart(6)} │  ${text}`)
       newLine++
       oldLine++

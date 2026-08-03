@@ -8,6 +8,9 @@ export interface Finding {
   path: string
   line: number
   side: Side
+  // The model's verbatim echo of the anchored line's source text. Used to detect
+  // (and correct) a mis-cited line number before the comment is posted.
+  lineContent?: string
   severity?: string
   body: string
 }
@@ -54,7 +57,8 @@ export function parseReviewOutput(text: string): ReviewOutput | null {
     if (!path || !Number.isInteger(line) || line <= 0 || !body) continue
     const side: Side = r.side === 'LEFT' ? 'LEFT' : 'RIGHT'
     const severity = typeof r.severity === 'string' ? r.severity : undefined
-    findings.push({ path, line, side, severity, body })
+    const lineContent = typeof r.line_content === 'string' ? r.line_content : undefined
+    findings.push({ path, line, side, lineContent, severity, body })
   }
 
   // A response with neither a summary nor any usable finding isn't structured
@@ -87,19 +91,54 @@ export interface Partitioned {
 
 // Splits findings into those that anchor to a real diff line (inline comments)
 // and those that don't (folded into the summary). Guarding against invalid
-// anchors here is what keeps the atomic createReview call from 422-ing.
+// anchors here is what keeps the atomic createReview call from 422-ing, and
+// checking each finding's echoed line text is what keeps a model that mis-cites
+// a line number (the observed 2–3-lines-above drift) from posting on the wrong
+// line: the anchor is corrected to the nearest matching line, or the finding is
+// folded into the summary when no nearby line matches.
 export function partitionFindings(findings: Finding[], diff: ParsedDiff): Partitioned {
   const comments: ReviewComment[] = []
   const overflow: Finding[] = []
   for (const f of findings) {
-    const set = diff.anchors.get(f.path)
-    if (set && set.has(anchorKey(f.side, f.line))) {
-      comments.push({ path: f.path, line: f.line, side: f.side, body: commentBody(f) })
+    const file = diff.anchors.get(f.path)
+    const line = file ? resolveLine(f, file) : undefined
+    if (line !== undefined) {
+      comments.push({ path: f.path, line, side: f.side, body: commentBody(f) })
     } else {
       overflow.push(f)
     }
   }
   return { comments, overflow }
+}
+
+// How far (in lines, either direction) a drifted anchor may be corrected.
+const SNAP_WINDOW = 5
+
+// The model may echo the line with our "  123 │ " prefix still attached; strip
+// it, then compare ignoring surrounding whitespace.
+function normalizeEcho(text: string): string {
+  return text.replace(/^\s*\d*\s*│\s?/, '').trim()
+}
+
+// Resolves the line a finding should anchor to. Without a usable line_content
+// echo this is the old behavior: the cited line if it's a valid anchor. With
+// one, the echo must match the cited line's text; otherwise the nearest line
+// within SNAP_WINDOW whose text matches wins (ties break to the line below,
+// since the observed drift cites above the real target), and no match at all
+// means the location can't be trusted — return undefined to fold the finding
+// into the summary rather than post it on the wrong line.
+function resolveLine(f: Finding, file: Map<string, string>): number | undefined {
+  const cited = file.get(anchorKey(f.side, f.line))
+  const want = f.lineContent === undefined ? '' : normalizeEcho(f.lineContent)
+  if (!want) return cited !== undefined ? f.line : undefined
+  if (cited !== undefined && cited.trim() === want) return f.line
+  for (let d = 1; d <= SNAP_WINDOW; d++) {
+    for (const candidate of [f.line + d, f.line - d]) {
+      const text = file.get(anchorKey(f.side, candidate))
+      if (text !== undefined && text.trim() === want) return candidate
+    }
+  }
+  return undefined
 }
 
 function commentBody(f: Finding): string {

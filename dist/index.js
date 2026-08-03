@@ -59152,7 +59152,7 @@ function walkFiles(dir, root) {
 register2(
   {
     name: "filesystem:read_file",
-    description: "Read the contents of a file in the repository",
+    description: 'Read the contents of a file in the repository. Each output line is prefixed with its 1-based line number and a " \u2502 " separator (the prefix is not part of the file). Cite these line numbers verbatim \u2014 never count lines yourself.',
     inputSchema: {
       path: { type: "string", description: "Path relative to the repository root", required: true }
     }
@@ -59169,7 +59169,8 @@ register2(
           output: `ERROR: File too large to read whole (${size} bytes). Use grep to search it instead.`
         };
       }
-      return { ok: true, output: (0, import_node_fs.readFileSync)(abs, "utf-8") };
+      const numbered = (0, import_node_fs.readFileSync)(abs, "utf-8").split("\n").map((line, i) => `${String(i + 1).padStart(6)} \u2502 ${line}`).join("\n");
+      return { ok: true, output: numbered };
     } catch (err) {
       return { ok: false, output: `ERROR: Could not read file: ${String(err)}` };
     }
@@ -59262,7 +59263,7 @@ function buildReviewPrompt(template, annotatedDiff, meta3) {
 Repository: ${meta3.owner}/${meta3.repo}
 Pull request: #${meta3.prNumber}
 
-Read and search the repository with your tools as needed to verify. Below is the pull request diff. Each changed line is prefixed with its line number in the new file (the RIGHT side) and a \` \u2502 \` separator; removed lines have no number:
+Read and search the repository with your tools as needed to verify \u2014 file reads are prefixed with the same line numbers used here. Below is the pull request diff. Each changed line is prefixed with its line number in the new file (the RIGHT side) and a \` \u2502 \` separator; removed lines have no number:
 
 \`\`\`
 ` + annotatedDiff + "\n```\n\n" + OUTPUT_CONTRACT;
@@ -59278,6 +59279,7 @@ Respond with a single JSON object and nothing else, in a \`\`\`json code block:
     {
       "path": "src/foo.ts",
       "line": 42,
+      "line_content": "const total = subtotal + tax",
       "side": "RIGHT",
       "severity": "\u{1F534} Bad" ,
       "body": "What is wrong and how to fix it. Markdown."
@@ -59290,10 +59292,15 @@ Rules for findings:
 - A finding becomes an inline comment on that exact line, so prefer a finding over
   mentioning the location in prose whenever the problem sits on a specific line
   (e.g. an unused symbol, an un-awaited async call, a wrong type).
-- \`line\` MUST be a line number shown in the diff above. For an added or unchanged
-  line use "side": "RIGHT" and its shown number; for a removed line use
-  "side": "LEFT". A finding whose location is not in the diff must go in the
-  \`summary\`, not in \`findings\`.
+- \`line\` MUST be a line number shown in the diff above \u2014 copy it verbatim from the
+  number column (of the diff or a file read); never derive it by counting lines
+  yourself. For an added or unchanged line use "side": "RIGHT" and its shown
+  number; for a removed line use "side": "LEFT". A finding whose location is not
+  in the diff must go in the \`summary\`, not in \`findings\`.
+- \`line_content\` MUST be the source text of that exact line, copied verbatim
+  (without the line number and \`\u2502\` prefix). It is checked against the diff: if it
+  doesn't match the cited \`line\`, the finding is re-anchored to the nearest
+  matching line, or moved to the \`summary\` when no nearby line matches.
 - \`severity\` is a short label such as "\u{1F534} Bad" or "\u{1F7E1} Concern".
 - Only report actionable problems the pull request introduces. If there is nothing
   to flag, return an empty \`findings\` array and a brief \`summary\`.
@@ -59322,14 +59329,14 @@ function parseDiff(diff) {
   let oldPath;
   let newLine = 0;
   let oldLine = 0;
-  const add = (side, line) => {
+  const add = (side, line, text2) => {
     if (!path) return;
-    let set2 = anchors.get(path);
-    if (!set2) {
-      set2 = /* @__PURE__ */ new Set();
-      anchors.set(path, set2);
+    let map2 = anchors.get(path);
+    if (!map2) {
+      map2 = /* @__PURE__ */ new Map();
+      anchors.set(path, map2);
     }
-    set2.add(anchorKey(side, line));
+    map2.set(anchorKey(side, line), text2);
   };
   for (const raw of lines) {
     if (raw.startsWith("diff --git")) {
@@ -59358,11 +59365,11 @@ function parseDiff(diff) {
     }
     if (!path) continue;
     if (raw.startsWith("+")) {
-      add("RIGHT", newLine);
+      add("RIGHT", newLine, raw.slice(1));
       out.push(`${String(newLine).padStart(6)} \u2502 +${raw.slice(1)}`);
       newLine++;
     } else if (raw.startsWith("-")) {
-      add("LEFT", oldLine);
+      add("LEFT", oldLine, raw.slice(1));
       out.push(`${" ".repeat(6)} \u2502 -${raw.slice(1)}`);
       oldLine++;
     } else if (raw.startsWith("\\")) {
@@ -59371,8 +59378,8 @@ function parseDiff(diff) {
       continue;
     } else {
       const text2 = raw.startsWith(" ") ? raw.slice(1) : raw;
-      add("RIGHT", newLine);
-      add("LEFT", oldLine);
+      add("RIGHT", newLine, text2);
+      add("LEFT", oldLine, text2);
       out.push(`${String(newLine).padStart(6)} \u2502  ${text2}`);
       newLine++;
       oldLine++;
@@ -59405,7 +59412,8 @@ function parseReviewOutput(text2) {
     if (!path || !Number.isInteger(line) || line <= 0 || !body) continue;
     const side = r.side === "LEFT" ? "LEFT" : "RIGHT";
     const severity = typeof r.severity === "string" ? r.severity : void 0;
-    findings.push({ path, line, side, severity, body });
+    const lineContent = typeof r.line_content === "string" ? r.line_content : void 0;
+    findings.push({ path, line, side, lineContent, severity, body });
   }
   if (!summary && findings.length === 0) return null;
   return { summary, findings };
@@ -59428,14 +59436,32 @@ function partitionFindings(findings, diff) {
   const comments = [];
   const overflow = [];
   for (const f of findings) {
-    const set2 = diff.anchors.get(f.path);
-    if (set2 && set2.has(anchorKey(f.side, f.line))) {
-      comments.push({ path: f.path, line: f.line, side: f.side, body: commentBody(f) });
+    const file2 = diff.anchors.get(f.path);
+    const line = file2 ? resolveLine(f, file2) : void 0;
+    if (line !== void 0) {
+      comments.push({ path: f.path, line, side: f.side, body: commentBody(f) });
     } else {
       overflow.push(f);
     }
   }
   return { comments, overflow };
+}
+var SNAP_WINDOW = 5;
+function normalizeEcho(text2) {
+  return text2.replace(/^\s*\d*\s*│\s?/, "").trim();
+}
+function resolveLine(f, file2) {
+  const cited = file2.get(anchorKey(f.side, f.line));
+  const want = f.lineContent === void 0 ? "" : normalizeEcho(f.lineContent);
+  if (!want) return cited !== void 0 ? f.line : void 0;
+  if (cited !== void 0 && cited.trim() === want) return f.line;
+  for (let d = 1; d <= SNAP_WINDOW; d++) {
+    for (const candidate of [f.line + d, f.line - d]) {
+      const text2 = file2.get(anchorKey(f.side, candidate));
+      if (text2 !== void 0 && text2.trim() === want) return candidate;
+    }
+  }
+  return void 0;
 }
 function commentBody(f) {
   return f.severity ? `**${f.severity}** \u2014 ${f.body}` : f.body;
